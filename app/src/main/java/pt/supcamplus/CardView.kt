@@ -68,6 +68,8 @@ class CardView(
     }
 
     private var inPlayback = false
+    private var modeBefore: String? = null
+    private var workedVariant: Pair<String, String>? = null
 
     override fun onDetachedFromWindow() {
         closePreview()
@@ -77,6 +79,10 @@ class CardView(
             Thread {
                 val r = api.cgiRaw("set", "Playback", "exit")
                 Trace.log("Playback exit -> ${r?.replace('\n', ' ')?.take(40)}")
+                modeBefore?.let { m ->
+                    val r2 = api.cgiRaw("set", "sysworkmode", m)
+                    Trace.log("restaura modo $m -> ${r2?.replace('\n', ' ')?.take(30)}")
+                }
             }.start()
         }
         super.onDetachedFromWindow()
@@ -160,28 +166,45 @@ class CardView(
                 val items = ArrayList<Item>()
                 val seen = HashSet<String>()
                 var raw = ""
-                // A câmara só lista o cartão em modo de reprodução (como a SupCam Pro faz).
-                val enter = api.cgiRaw("set", "Playback", "enter")
-                Trace.log("Playback enter -> ${enter?.replace('\n', ' ')?.take(40)}")
-                inPlayback = true
-                Thread.sleep(3000)
-                Trace.log("modo apos enter: " + (api.cgiRaw("get", "Camera.Menu.sysworkmode")?.replace('\n', ' ')?.take(60)))
+                val before = api.cgi("get", "Camera.Menu.sysworkmode")?.get("Camera.Menu.sysworkmode")
+                modeBefore = before
                 val dbg = StringBuilder()
-                for (prop in listOf("Normal", "Event", "Parking", "Photo", "Movie", "Video", "Picture", "DCIM")) {
-                    val r = api.httpGet(
-                        "http://${api.ip}/cgi-bin/Config.cgi?action=dir&property=$prop&format=all&from=0&count=100"
-                    )
-                    val one = (r ?: "sem resposta").replace(Regex("\\s+"), " ").take(160)
-                    Trace.log("dir $prop -> $one")
-                    dbg.append(prop).append(": ").append(one.take(80)).append('\n')
-                    if (r == null) continue
-                    raw = r
-                    for (m in Regex("<file>(.*?)</file>", RegexOption.DOT_MATCHES_ALL).findAll(r)) {
-                        val b = m.groupValues[1]
-                        val n = Regex("<name>\\s*(.*?)\\s*</name>", RegexOption.DOT_MATCHES_ALL).find(b)?.groupValues?.get(1) ?: continue
-                        val sz = Regex("<size>\\s*(\\d+)\\s*</size>").find(b)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-                        if (seen.add(n)) items.add(Item(n, sz))
+                // Lista as pastas; devolve nº de ficheiros novos.
+                fun listAll(tag: String): Int {
+                    var n0 = items.size
+                    for (prop in listOf("Normal", "Event", "Parking", "Photo", "Movie", "Picture")) {
+                        val r = api.httpGet(
+                            "http://${api.ip}/cgi-bin/Config.cgi?action=dir&property=$prop&format=all&from=0&count=100"
+                        )
+                        val one = (r ?: "sem resposta").replace(Regex("\\s+"), " ").take(160)
+                        Trace.log("[$tag] dir $prop -> $one")
+                        if (r == null) continue
+                        for (m in Regex("<file>(.*?)</file>", RegexOption.DOT_MATCHES_ALL).findAll(r)) {
+                            val b = m.groupValues[1]
+                            val n = Regex("<name>\\s*(.*?)\\s*</name>", RegexOption.DOT_MATCHES_ALL).find(b)?.groupValues?.get(1) ?: continue
+                            val sz = Regex("<size>\\s*(\\d+)\\s*</size>").find(b)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                            if (seen.add(n)) items.add(Item(n, sz))
+                        }
                     }
+                    dbg.append(tag).append(": ").append(items.size - n0).append(" ficheiros\n")
+                    return items.size - n0
+                }
+                listAll("sem comando")
+                // A câmara só devolve o cartão em modo de reprodução; o comando exato não é conhecido, por isso testa variantes.
+                val variants = listOf(
+                    "Playback" to "enter", "Playback" to "1", "Playback" to "on",
+                    "sysworkmode" to "PLAYBACK", "sysworkmode" to "MODE8", "sysworkmode" to "MODE9",
+                    "SetCamMode" to "Playback", "Mode" to "Playback", "Playback" to "Playback"
+                )
+                if (items.isEmpty()) for ((pr, v) in variants) {
+                    val r = api.cgiRaw("set", pr, v)
+                    inPlayback = true
+                    Thread.sleep(1500)
+                    val md = api.cgiRaw("get", "Camera.Menu.sysworkmode")?.replace('\n', ' ')?.take(60)
+                    Trace.log("set $pr=$v -> ${r?.replace('\n', ' ')?.take(30)} | modo: $md")
+                    val n = listAll("$pr=$v")
+                    dbg.append("  modo: ").append(md).append('\n')
+                    if (n > 0) { workedVariant = pr to v; break }
                 }
                 raw = dbg.toString()
                 Trace.log("cartao ficheiros=${items.size} raw=${raw.replace('\n', ' ').take(120)}")
@@ -189,7 +212,7 @@ class CardView(
                 ui.post {
                     list.removeAllViews()
                     if (items.isEmpty()) {
-                        status.text = if (raw.isEmpty()) "Sem resposta da câmara." else "A câmara respondeu 0 ficheiros (cartão sem gravações?).\n" + raw.take(700)
+                        status.text = if (raw.isEmpty()) "Sem resposta da câmara." else "A câmara respondeu 0 ficheiros (cartão sem gravações?).\n" + raw.take(900)
                     } else {
                         status.text = "${items.size} ficheiros. Toca para ver a amostra."
                         for (it in items.sortedByDescending { it.name }) addRow(it)
