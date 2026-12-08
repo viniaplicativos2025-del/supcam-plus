@@ -78,7 +78,38 @@ button.pulsa{animation:pl 1s infinite}
   background:linear-gradient(160deg,var(--stage-a),var(--stage-b));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 10px 24px rgba(20,60,80,.12);
 }
+#pet::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:10px;
+  background:repeating-linear-gradient(125deg,var(--accent) 0 9px,transparent 9px 18px);
+  opacity:.28;pointer-events:none;
+}
 #pet.poupanca .stage{filter:grayscale(.55) brightness(.92)}
+#petFX{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.pet-conteudo{position:relative;z-index:2}
+.fx-estrela{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;animation:twinkle 2.6s ease-in-out infinite}
+.fx-estrela.big{width:6px;height:6px;box-shadow:0 0 7px 2px rgba(255,255,255,.65)}
+@keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.95}}
+.fx-areia{position:absolute;height:2px;border-radius:2px;background:rgba(255,255,255,.55);animation:deslizar 5.5s linear infinite}
+@keyframes deslizar{from{transform:translateX(-24px)}to{transform:translateX(170px)}}
+.fx-sparkle{position:absolute;font-size:11px;color:#fff;opacity:.75;animation:flutuar 4.2s ease-in-out infinite}
+@keyframes flutuar{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(18deg)}}
+.fx-confete{position:absolute;width:5px;height:8px;border-radius:1px;animation:cair2 4.6s linear infinite}
+@keyframes cair2{from{transform:translateY(-12px) rotate(0deg)}to{transform:translateY(150px) rotate(200deg)}}
+.nivel-badge{
+  display:inline-block;background:var(--accent);color:#fff;font-family:'Baloo 2';font-weight:800;
+  font-size:11.5px;padding:3px 11px 3px 8px;margin-left:6px;vertical-align:middle;
+  clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%);
+}
+.barra{position:relative}
+.barra::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 65%);border-radius:6px;pointer-events:none}
+
+#miniJogo{position:fixed;inset:0;background:rgba(15,25,35,.55);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+.bauis{display:flex;gap:16px;justify-content:center;margin:16px 0 6px}
+.bau{font-size:46px;background:none;border:none;width:auto;padding:4px;margin:0;box-shadow:none}
+.bau:active{transform:scale(.88)}
+.bau.aberto{animation:abrirBau .45s ease}
+@keyframes abrirBau{0%{transform:scale(1)}50%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1.1)}}
+.bau.desvanece{opacity:.2;filter:grayscale(1)}
 #naveTitulo{font-family:'Baloo 2';font-weight:700;font-size:14px;color:var(--text);opacity:.85;text-align:center}
 #modulos{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 0;min-height:0}
 .chip-mod{
@@ -152,12 +183,12 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
 #cfgInfo{margin-top:8px;font-size:13.5px;color:var(--brand-dark);font-weight:700}
 
 #alerta{position:fixed;inset:0;background:rgba(15,25,35,.55);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
-#alerta .caixa{
+#alerta .caixa, #miniJogo .caixa{
   background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;max-width:340px;
   box-shadow:0 16px 40px rgba(20,60,80,.3);text-align:center;
 }
-#alerta .grande{font-family:'Baloo 2';font-size:24px;font-weight:700;line-height:1.2;margin-bottom:8px;color:var(--text)}
-#alerta .sub{font-size:14.5px;margin-bottom:16px;color:var(--muted);font-weight:700}
+#alerta .grande, #miniJogo .grande{font-family:'Baloo 2';font-size:24px;font-weight:700;line-height:1.2;margin-bottom:8px;color:var(--text)}
+#alerta .sub, #miniJogo .sub{font-size:14.5px;margin-bottom:16px;color:var(--muted);font-weight:700}
 
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
@@ -260,16 +291,19 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
 
 <section id="ecraJogo">
   <div id="pet">
-    <div id="naveTitulo">🚀 Nave Aqua-1</div>
-    <div id="modulos"></div>
-    <div class="stage"><div id="mascote"></div></div>
-    <div id="trips"></div>
-    <div id="petNome"></div>
-    <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
-    <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
-    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
-    <div class="linha" id="petSerie"></div>
-    <div id="colecao"></div>
+    <div id="petFX" aria-hidden="true"></div>
+    <div class="pet-conteudo">
+      <div id="naveTitulo">🚀 Nave Aqua-1</div>
+      <div id="modulos"></div>
+      <div class="stage"><div id="mascote"></div></div>
+      <div id="trips"></div>
+      <div id="petNome"></div>
+      <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
+      <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
+      <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
+      <div class="linha" id="petSerie"></div>
+      <div id="colecao"></div>
+    </div>
   </div>
   <div id="fala"></div>
   <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
@@ -286,6 +320,13 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
   <div class="sub" id="alertaSub"></div>
   <button onclick="alertaBebi()">💧 Bebi água!</button>
   <button class="small" onclick="fecharAlerta()">Mais tarde</button>
+</div></div>
+<div id="miniJogo"><div class="caixa">
+  <div class="grande">🎁 Surpresa do 2º copo!</div>
+  <div class="sub">Escolhe um baú…</div>
+  <div class="bauis" id="bauis"></div>
+  <div class="sub" id="miniResultado" style="display:none;font-weight:800;color:var(--text)"></div>
+  <button id="miniFechar" class="small" style="display:none" onclick="fecharMiniJogo()">Fixe! 😄</button>
 </div></div>
 <script>
 const SB_URL="https://xomajezlwlbprcvrzdum.supabase.co", SB_KEY="sb_publishable_Ki_Iwrl8GDkznUFxU6JgJQ_k4w428zO";
@@ -410,6 +451,52 @@ function gravarCopo(lat, lon){
     .catch(()=>falar("Guardado no telefone (sem net)."));
   falar(["Boa! 💪","Guaaa! 🐣","Estás a brilhar! ✨","Continua assim! 💧"][Math.floor(Math.random()*4)]
         + " (" + coposHoje() + " hoje)");
+  if(coposHoje() === 2 && pet && pet.surpresaDia !== hoje()){
+    pet.surpresaDia = hoje(); guardarPet();
+    setTimeout(abrirMiniJogo, 1400);
+  }
+}
+function abrirMiniJogo(){
+  document.getElementById("miniResultado").style.display = "none";
+  document.getElementById("miniFechar").style.display = "none";
+  document.getElementById("bauis").innerHTML = [0,1,2].map(i=>'<button class="bau" id="bau' + i + '" onclick="escolherBau(' + i + ')">📦</button>').join("");
+  document.getElementById("miniJogo").style.display = "flex";
+}
+function fecharMiniJogo(){ document.getElementById("miniJogo").style.display = "none"; }
+function escolherBau(i){
+  for(let k=0;k<3;k++){
+    const b = document.getElementById("bau" + k);
+    if(!b) continue;
+    b.onclick = null;
+    if(k === i){ b.classList.add("aberto"); b.textContent = "✨"; }
+    else b.classList.add("desvanece");
+  }
+  const r = Math.random();
+  let texto, aplicar;
+  if(r < 0.5){
+    texto = "+10 XP ⭐";
+    aplicar = ()=>{ if(!pet) petInit(); ganharXp(10); };
+  } else if(r < 0.75){
+    texto = "+2 💎 cristais";
+    aplicar = ()=>{ if(!pet) petInit(); pet.cristais = (pet.cristais||0) + 2; };
+  } else if(r < 0.92){
+    aplicar = ()=>{
+      if(!pet) petInit();
+      const c = cen(), livres = c.objetos.filter(o=>!colecao().includes(o));
+      if(livres.length){ const o = livres[Math.floor(Math.random()*livres.length)]; colecao().push(o); texto = "✨ Item raro: " + o; }
+      else { pet.cristais = (pet.cristais||0) + 3; texto = "+3 💎 (coleção completa)"; }
+    };
+  } else {
+    texto = (pet && (pet.escudos||0) < 3) ? "+1 🛡️ escudo" : "+3 💎 cristais";
+    aplicar = ()=>{ if(!pet) petInit(); if((pet.escudos||0) < 3) pet.escudos++; else pet.cristais = (pet.cristais||0) + 3; };
+  }
+  setTimeout(()=>{
+    aplicar();
+    guardarPet(); petRender(); chuva("✨", 16);
+    document.getElementById("miniResultado").textContent = texto;
+    document.getElementById("miniResultado").style.display = "block";
+    document.getElementById("miniFechar").style.display = "block";
+  }, 550);
 }
 function atualizarUI(){
   document.getElementById("numHoje").textContent = coposHoje();
@@ -770,6 +857,25 @@ function verificarEscudo(){
   }
 }
 function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=40 ? "🙂" : pet.sede>=15 ? "😟" : "😭"; }
+let ultFx = "";
+function fxRender(id){
+  const el = document.getElementById("petFX");
+  if(!el || ultFx === id) return;
+  ultFx = id;
+  let h = "";
+  if(id === "nave"){
+    for(let i=0;i<9;i++) h += '<span class="fx-estrela' + (i%4===0?' big':'') + '" style="left:' + (Math.random()*95) + '%;top:' + (Math.random()*85) + '%;animation-delay:' + (Math.random()*2.5).toFixed(2) + 's"></span>';
+  } else if(id === "deserto"){
+    for(let i=0;i<5;i++) h += '<span class="fx-areia" style="left:-20px;top:' + (20+i*16) + '%;width:' + (40+Math.random()*50).toFixed(0) + 'px;animation-delay:' + (Math.random()*4).toFixed(2) + 's"></span>';
+  } else if(id === "reino"){
+    const sp = ["✦","✧","⟡"];
+    for(let i=0;i<7;i++) h += '<span class="fx-sparkle" style="left:' + (Math.random()*90) + '%;top:' + (10+Math.random()*75) + '%;animation-delay:' + (Math.random()*3).toFixed(2) + 's">' + sp[i%3] + '</span>';
+  } else if(id === "estadio"){
+    const cores = ["#22c55e","#ffffff","#fde047"];
+    for(let i=0;i<8;i++) h += '<span class="fx-confete" style="left:' + (Math.random()*95) + '%;top:-10px;background:' + cores[i%3] + ';animation-delay:' + (Math.random()*4).toFixed(2) + 's"></span>';
+  }
+  el.innerHTML = h;
+}
 function petRender(){
   if(!pet) return;
   corpoRender();
@@ -803,7 +909,8 @@ function petRender(){
   c.trips.filter(t=>n >= t.nivel).forEach(t=>{ tripsHtml += '<span class="chip-trip" title="'+t.nome+'">'+t.e+'</span>'; });
   document.getElementById("trips").innerHTML = tripsHtml;
 
-  document.getElementById("petNome").textContent = pet.nome + " " + petHumor() + " · nível " + n;
+  document.getElementById("petNome").innerHTML = pet.nome + " " + petHumor() + '<span class="nivel-badge">Nível ' + n + '</span>';
+  fxRender(pet.cenario);
   document.getElementById("bSede").style.width = pet.sede + "%";
   document.getElementById("bFeliz").style.width = pet.feliz + "%";
   document.getElementById("bXp").style.width = (pet.xp % 50) * 2 + "%";
