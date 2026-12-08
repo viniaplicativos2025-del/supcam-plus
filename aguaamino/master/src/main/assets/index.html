@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0288d1">
+<title>ÁguaAmino — Master</title>
+<link rel="manifest" href="manifesto.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#eceff1;padding:12px}
+#login,#painel{max-width:700px;margin:auto}
+h2{color:#01579b}
+input{padding:12px;border-radius:12px;border:1px solid #cfd8dc;font-size:16px;width:70%}
+button{background:#0288d1;color:#fff;border:0;padding:12px 18px;border-radius:24px;font-size:15px;margin:5px 0;cursor:pointer}
+button.small{padding:8px 14px;font-size:13px;background:#607d8b}
+.user{background:#fff;border-radius:14px;padding:12px;margin:8px 0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.user small{color:#546e7a}
+#mapa{height:330px;border-radius:14px;margin:10px 0;background:#cfd8dc}
+#rel{background:#fff;border-radius:14px;padding:12px;white-space:pre-wrap;font-size:14px}
+.legenda{font-size:13px;color:#546e7a;margin:6px 0}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h2>🔐 ÁguaAmino Master</h2>
+  <input id="pin" type="password" placeholder="Código de acesso">
+  <button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="painel" style="display:none">
+  <div id="listaWrap">
+    <h2>👀 Utilizadores</h2>
+    <div id="lista">A carregar…</div>
+  </div>
+  <div id="detalhe" style="display:none">
+    <button class="small" onclick="voltar()">⟵ Voltar à lista</button>
+    <h3 id="titulo"></h3>
+    <div id="resumo"></div>
+    <div id="mapa"></div>
+    <div class="legenda">💧 = momento de água · 🔴 = percurso · posição segue em tempo real</div>
+    <div id="rel"></div>
+  </div>
+</div>
+
+<script>
+let CODIGO = "";
+
+const SB_URL="https://xomajezlwlbprcvrzdum.supabase.co", SB_KEY="sb_publishable_Ki_Iwrl8GDkznUFxU6JgJQ_k4w428zO";
+function rpc(fn, args){
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",
+    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args)}).then(async r=>{ if(!r.ok){ let m=r.status; try{m=(await r.json()).message||m}catch(e){} throw new Error(m); } const t=await r.text(); return t?JSON.parse(t):null; });
+}
+
+
+let mapa = null, grupo = null, idAtual = null, marcadorAoVivo = null, timer = null;
+
+function escapeHtml(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function dataLocal(d){
+  d = d || new Date();
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371, rad=x=>x*Math.PI/180;
+  const dLat=rad(lat2-lat1), dLon=rad(lon2-lon1);
+  const a=Math.sin(dLat/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+function entrar(){
+  CODIGO = document.getElementById("pin").value;
+  rpc("agua_master_lista",{p_codigo:CODIGO}).then(arr=>{
+    document.getElementById("login").style.display = "none";
+    document.getElementById("painel").style.display = "block";
+    ouvirLista(); desenharLista(arr);
+  }).catch(()=>alert("Código errado"));
+}
+
+function ouvirLista(){
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    if(idAtual) rpc("agua_master_user",{p_codigo:CODIGO,p_id:idAtual}).then(v=>desenhar(v||{})).catch(()=>{});
+    else rpc("agua_master_lista",{p_codigo:CODIGO}).then(desenharLista).catch(()=>{});
+  }, 5000);
+}
+function desenharLista(arr){
+  {
+    const lista = document.getElementById("lista");
+    if(!arr.length){ lista.innerHTML = "<p>Ainda sem utilizadores.</p>"; return; }
+    lista.innerHTML = arr.map(x=>{
+      const nReg = x.nReg || 0;
+      const quando = x.atualizadoEm ? new Date(x.atualizadoEm).toLocaleString("pt-PT") : "—";
+      return '<div class="user" data-id="' + escapeHtml(x.id) + '" onclick="abrir(this.dataset.id)">'
+        + '<b>' + escapeHtml(x.nome || "?") + '</b> — ' + escapeHtml(x.email || "") + '<br>'
+        + '<small>💧 ' + nReg + ' registos · último sinal: ' + escapeHtml(quando) + '</small></div>';
+    }).join("");
+  }
+}
+
+function abrir(id){
+  document.getElementById("listaWrap").style.display = "none";
+  document.getElementById("detalhe").style.display = "block";
+  if(!mapa){
+    mapa = L.map("mapa").setView([39.5,-8.0],7);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
+  }
+  setTimeout(()=>mapa.invalidateSize(),250);
+  idAtual = id;
+  rpc("agua_master_user",{p_codigo:CODIGO,p_id:id}).then(v=>desenhar(v||{})).catch(e=>alert(e.message));
+}
+
+function desenhar(v){
+  if(!grupo) grupo = L.featureGroup().addTo(mapa);
+  grupo.clearLayers();
+  marcadorAoVivo = null;
+  document.getElementById("titulo").textContent = (v.nome||"?") + " — " + (v.email||"");
+
+  const regs = v.registos || [];
+  const pontos = [];
+  regs.forEach(r=>{
+    if(r.lat != null && r.lon != null){
+      L.marker([r.lat, r.lon]).addTo(grupo).bindPopup("💧 " + (r.hora||"") + " " + (r.data||""));
+      pontos.push([r.lat, r.lon]);
+    }
+  });
+
+  /* percurso: pontos ordenados + distância calculada aqui no Master */
+  const perc = v.percurso || [];
+  let kmHoje = 0, kmTotal = 0;
+  if(perc.length > 1){
+    const latlngs = perc.map(p=>[p.lat,p.lon]);
+    L.polyline(latlngs, {color:"#d32f2f", weight:4}).addTo(grupo);
+    perc.forEach(p=>pontos.push([p.lat,p.lon]));
+    const hoje = dataLocal();
+    for(let i=1;i<perc.length;i++){
+      const d = haversine(perc[i-1].lat, perc[i-1].lon, perc[i].lat, perc[i].lon);
+      if(d < 0.2){ /* filtra saltos de GPS */
+        kmTotal += d;
+        const diaPonto = perc[i].ts ? new Date(perc[i].ts) : null;
+        if(diaPonto && dataLocal(diaPonto) === hoje) kmHoje += d;
+      }
+    }
+    /* posição em tempo real = último ponto */
+    const ult = perc[perc.length-1];
+    marcadorAoVivo = L.circleMarker([ult.lat, ult.lon], {
+      radius:9, color:"#d32f2f", fillColor:"#ff5252", fillOpacity:1
+    }).addTo(grupo).bindPopup("📍 posição atual");
+  }
+
+  if(pontos.length) mapa.fitBounds(L.latLngBounds(pontos).pad(0.2));
+  else mapa.setView([39.5,-8.0],7);
+
+  /* distâncias declaradas pelo user (de distancias/) */
+  const distUser = v.distancias || {};
+
+  const dias = {};
+  regs.forEach(r=>{ if(r.data) dias[r.data] = (dias[r.data]||0) + 1; });
+  const hoje = dataLocal();
+
+  document.getElementById("resumo").innerHTML =
+    '💧 <b>' + regs.length + '</b> copos · 🚶 hoje: <b>' + kmHoje.toFixed(2) + '</b> km · 🚶 total: <b>' + kmTotal.toFixed(2) + '</b> km';
+
+  let t = "📊 " + (v.nome||"") + "\n\n";
+  const ks = Object.keys(dias).sort().reverse().slice(0,14);
+  if(!ks.length) t += "Sem registos de água.\n";
+  ks.forEach(d => {
+    const kmD = (d === hoje ? kmHoje : (distUser[d] != null ? distUser[d] : null));
+    t += d + "  " + "💧".repeat(Math.min(dias[d],10)) + " " + dias[d] + " copos"
+       + (kmD != null ? " · 🚶 " + Number(kmD).toFixed(2) + " km" : "") + "\n";
+  });
+  t += "\n💧 Total: " + regs.length + " copos";
+  t += "\n🚶 Total (calculado do GPS): " + kmTotal.toFixed(2) + " km";
+  t += "\n💧 Copos hoje: " + (dias[hoje]||0);
+  t += "\nPontos de percurso: " + perc.length;
+  t += "\nÚltimo sinal: " + (v.atualizadoEm ? new Date(v.atualizadoEm).toLocaleString("pt-PT") : "—");
+  document.getElementById("rel").textContent = t;
+}
+
+function voltar(){
+  idAtual = null;
+  document.getElementById("detalhe").style.display = "none";
+  document.getElementById("listaWrap").style.display = "block";
+}
+</script>
+</body>
+</html>

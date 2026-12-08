@@ -1,0 +1,97 @@
+package pt.aguaamino.user
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.content.ContextCompat
+import androidx.webkit.WebViewAssetLoader
+
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private var pendingUid: String? = null
+    private var geoCb: GeolocationPermissions.Callback? = null
+    private var geoOrigin: String? = null
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web = WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.addJavascriptInterface(Bridge(), "Android")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(r.url)
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(v: WebView, url: String, msg: String, res: JsResult): Boolean {
+                AlertDialog.Builder(this@MainActivity).setMessage(msg)
+                    .setPositiveButton("OK") { _, _ -> res.confirm() }.setOnCancelListener { res.confirm() }.show()
+                return true
+            }
+            override fun onJsConfirm(v: WebView, url: String, msg: String, res: JsResult): Boolean {
+                AlertDialog.Builder(this@MainActivity).setMessage(msg)
+                    .setPositiveButton("OK") { _, _ -> res.confirm() }
+                    .setNegativeButton("Cancelar") { _, _ -> res.cancel() }
+                    .setOnCancelListener { res.cancel() }.show()
+                return true
+            }
+            override fun onGeolocationPermissionsShowPrompt(origin: String, cb: GeolocationPermissions.Callback) {
+                if (hasLoc()) cb.invoke(origin, true, false)
+                else { geoCb = cb; geoOrigin = origin; askPerms() }
+            }
+        }
+        setContentView(web)
+        web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    private fun hasLoc() = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun askPerms() {
+        val p = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS)
+        requestPermissions(p.toTypedArray(), 1)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        val ok = hasLoc()
+        geoCb?.invoke(geoOrigin, ok, false); geoCb = null
+        val uid = pendingUid; pendingUid = null
+        if (ok && uid != null) begin(uid)
+    }
+
+    private fun begin(uid: String) {
+        ContextCompat.startForegroundService(this, Intent(this, TrackService::class.java).putExtra("uid", uid))
+    }
+
+    inner class Bridge {
+        @JavascriptInterface fun startTrack(uid: String) {
+            runOnUiThread { if (hasLoc()) begin(uid) else { pendingUid = uid; askPerms() } }
+        }
+        @JavascriptInterface fun stopTrack() {
+            runOnUiThread { startService(Intent(this@MainActivity, TrackService::class.java).setAction("stop")) }
+        }
+        @JavascriptInterface fun getKm(dia: String): Double =
+            getSharedPreferences("aa", MODE_PRIVATE).getFloat("km_$dia", 0f).toDouble()
+        @JavascriptInterface fun isTracking(): Boolean = TrackService.running
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+}

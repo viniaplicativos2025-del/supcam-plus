@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0288d1">
+<title>ÁguaAmino — User</title>
+<link rel="manifest" href="manifesto.json">
+<link rel="apple-touch-icon" href="icone.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#e0f7fa;text-align:center}
+#app{max-width:520px;margin:auto;padding:10px 12px 40px}
+#mascote{font-size:76px;line-height:1;animation:b 2.2s infinite}
+@keyframes b{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+#fala{background:#fff;border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 2px 6px rgba(0,0,0,.15);min-height:22px}
+button{background:#0288d1;color:#fff;border:0;padding:13px 18px;border-radius:26px;font-size:16px;margin:5px 3px;cursor:pointer}
+button.alt{background:#43a047}button.warn{background:#ef6c00}
+button.small{padding:9px 14px;font-size:14px;background:#607d8b}
+input{padding:12px;margin:6px 0;width:100%;border-radius:12px;border:1px solid #b2ebf2;font-size:16px}
+#mapa{height:280px;border-radius:16px;margin:12px 0;background:#cfd8dc}
+.copo{display:inline-block;font-size:28px;margin:2px}
+section{display:none}section.ativa{display:block}
+h1{margin:6px 0;font-size:24px;color:#01579b}
+#relatorio{background:#fff;border-radius:16px;padding:12px;text-align:left;white-space:pre-wrap;font-size:14px}
+.stat{display:inline-block;background:#fff;border-radius:12px;padding:8px 12px;margin:3px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="ecraRegisto" class="ativa">
+  <div id="mascote">🐣</div>
+  <h1>ÁguaAmino</h1>
+  <div id="fala">Olá! Sou o Gota-gota. Diz-me quem és e vamos beber água! 💧</div>
+  <input id="nome" placeholder="O teu nome" autocomplete="name">
+  <input id="email" type="email" placeholder="O teu email" autocomplete="email">
+  <button onclick="registar()">Começar 🚀</button>
+  <div style="font-size:12px;color:#607d8b;margin-top:8px">
+    Nome, email e localização em tempo real são enviados para o servidor para o Master acompanhar o teu percurso.
+  </div>
+</section>
+
+<section id="ecraApp">
+  <div id="mascote">🐣</div>
+  <div id="fala"></div>
+  <div>
+    <span class="stat">Hoje: <b id="numHoje">0</b> copos</span>
+    <span class="stat">Total: <b id="numTotal">0</b></span>
+    <span class="stat">🚶 <b id="kmHoje">0.00</b> km</span>
+  </div>
+  <div id="copos"></div>
+  <button onclick="beberAgua()">💧 Bebi água!</button><br>
+  <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar percurso</button>
+  <button class="warn" onclick="pararPercurso()">⏹ Parar</button>
+  <div id="mapa"></div>
+  <button class="small" onclick="verRelatorio()">📊 Relatório</button>
+  <button class="small" onclick="sair()">🚪 Sair</button>
+  <div id="relatorio"></div>
+</section>
+
+</div>
+<script>
+const SB_URL="https://xomajezlwlbprcvrzdum.supabase.co", SB_KEY="sb_publishable_Ki_Iwrl8GDkznUFxU6JgJQ_k4w428zO";
+function rpc(fn, args){
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",
+    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args)}).then(async r=>{ if(!r.ok){ let m=r.status; try{m=(await r.json()).message||m}catch(e){} throw new Error(m); } const t=await r.text(); return t?JSON.parse(t):null; });
+}
+
+
+let u = JSON.parse(localStorage.getItem("aa_user") || "null");
+let registos = JSON.parse(localStorage.getItem("aa_reg") || "[]");
+let distancias = JSON.parse(localStorage.getItem("aa_dist") || "{}"); /* { "2026-12-08": 1.234 } */
+let uid = null, mapa = null, linhaP = null;
+let kmTimer = null;
+let aGravar = false, trackId = null, pts = [], enviados = 0, ultimaPos = null;
+
+const frases = ["Já bebeste água hoje? 💧","Água fresquinha! 🥤","Os teus rins agradecem! 🫘",
+"Hidrata-te, campeão! 🏆","Um copinho agora? 😉","Gota-gota aprova! 🐣"];
+
+/* ====== UTILITÁRIOS ====== */
+function dataLocal(d){
+  d = d || new Date();
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
+function hoje(){ return dataLocal(); }
+function coposHoje(){ return registos.filter(r=>r.data===hoje()).length; }
+function kmHoje(){ return distancias[hoje()] || 0; }
+function kmTotal(){ let t=0; for(const k in distancias) t+=distancias[k]; return t; }
+function falar(t){ document.getElementById("fala").textContent = t; }
+function chaveEmail(e){ return e.toLowerCase().replace(/[.#$/\[\]]/g,"_"); }
+
+/* DISTÂNCIA: fórmula de Haversine (em km) */
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371, rad=x=>x*Math.PI/180;
+  const dLat=rad(lat2-lat1), dLon=rad(lon2-lon1);
+  const a=Math.sin(dLat/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function somarDistancia(lat,lon){
+  if(ultimaPos){
+    const d = haversine(ultimaPos[0], ultimaPos[1], lat, lon);
+    if(d < 0.2){ /* ignora saltos GPS > 200 m (ruído/teleporte) */
+      const k = hoje();
+      distancias[k] = Math.round(((distancias[k]||0) + d)*1000)/1000;
+      localStorage.setItem("aa_dist", JSON.stringify(distancias));
+    }
+  }
+  ultimaPos = [lat, lon];
+}
+
+/* ====== REGISTO ====== */
+function registar(){
+  const n = document.getElementById("nome").value.trim();
+  const e = document.getElementById("email").value.trim().toLowerCase();
+  if(n.length < 2 || !e.includes("@") || !e.includes(".")){ alert("Preenche nome e email válidos!"); return; }
+  u = {nome:n, email:e}; uid = chaveEmail(e);
+  localStorage.setItem("aa_user", JSON.stringify(u));
+  rpc("agua_registar",{p_nome:n,p_email:e}).catch(err => alert("Sem ligação ao servidor: " + err.message));
+  mostrarApp();
+}
+function sair(){
+  if(confirm("Apagar dados deste telefone?")){
+    localStorage.removeItem("aa_user"); localStorage.removeItem("aa_reg");
+    localStorage.removeItem("aa_dist"); location.reload();
+  }
+}
+function mostrarApp(){
+  document.getElementById("ecraRegisto").classList.remove("ativa");
+  document.getElementById("ecraApp").classList.add("ativa");
+  if(u){ uid = chaveEmail(u.email); falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]); }
+  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo();
+}
+
+/* ====== BEBER ÁGUA ====== */
+function beberAgua(){
+  if(!uid){ alert("Faz o registo primeiro."); return; }
+  falar("A procurar GPS…");
+  navigator.geolocation.getCurrentPosition(
+    p => gravarCopo(p.coords.latitude, p.coords.longitude),
+    () => gravarCopo(null, null),
+    {enableHighAccuracy:true, timeout:10000, maximumAge:30000}
+  );
+}
+function gravarCopo(lat, lon){
+  const r = {data:hoje(), hora:new Date().toLocaleTimeString("pt-PT"), lat:lat, lon:lon, ts:Date.now()};
+  registos.push(r);
+  localStorage.setItem("aa_reg", JSON.stringify(registos));
+  atualizarUI();
+  if(lat != null) marcarNoMapa(lat, lon, "💧 "+r.hora);
+  rpc("agua_copo",{p_uid:uid,p_data:r.data,p_hora:r.hora,p_lat:lat,p_lon:lon,p_ts:r.ts})
+    .catch(()=>falar("Guardado no telefone (sem net)."));
+  falar(["Boa! 💪","Guaaa! 🐣","Estás a brilhar! ✨","Continua assim! 💧"][Math.floor(Math.random()*4)]
+        + " (" + coposHoje() + " hoje)");
+}
+function atualizarUI(){
+  document.getElementById("numHoje").textContent = coposHoje();
+  document.getElementById("numTotal").textContent = registos.length;
+  document.getElementById("kmHoje").textContent = kmHoje().toFixed(2);
+  let h = ""; const n = Math.max(8, coposHoje());
+  for(let i=0;i<n;i++) h += `<span class="copo">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
+  document.getElementById("copos").innerHTML = h;
+}
+
+/* ====== MAPA ====== */
+function initMapa(){
+  if(mapa) return;
+  mapa = L.map("mapa").setView([39.5,-8.0],6);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
+  registos.filter(r=>r.lat!=null).forEach(r=>L.marker([r.lat,r.lon]).addTo(mapa).bindPopup("💧 "+r.hora));
+  const ult = [...registos].reverse().find(r=>r.lat!=null);
+  if(ult) mapa.setView([ult.lat,ult.lon],15);
+  setTimeout(()=>mapa.invalidateSize(),300);
+}
+function marcarNoMapa(lat,lon,txt){
+  L.marker([lat,lon]).addTo(mapa).bindPopup(txt).openPopup();
+  mapa.setView([lat,lon],16);
+}
+
+/* ====== PERCURSO (com distância) ====== */
+function iniciarPercurso(){
+  if(!uid){ alert("Faz o registo primeiro."); return; }
+  if(aGravar) return;
+  aGravar = true; pts = []; enviados = 0; ultimaPos = null;
+  if(linhaP){ mapa.removeLayer(linhaP); linhaP = null; }
+  linhaP = L.polyline([], {color:"#d32f2f", weight:4}).addTo(mapa);
+  document.getElementById("btnStart").style.opacity = .5;
+
+  if(window.Android && typeof Android.startTrack === "function"){
+    Android.startTrack(uid);
+    iniciarKmNativo();
+    falar("Percurso a gravar em segundo plano. Podes fechar o ecrã! 🚶");
+    return;
+  }
+
+  falar("Percurso a gravar! Anda a pé e eu sigo-te. 🚶");
+  trackId = navigator.geolocation.watchPosition(p=>{
+      if(!aGravar) return;
+      const lat = p.coords.latitude, lon = p.coords.longitude;
+      pts.push([lat,lon]);
+      linhaP.setLatLngs(pts);
+      mapa.setView([lat,lon],17);
+      somarDistancia(lat, lon);
+      atualizarUI();
+      if(pts.length - enviados >= 5) enviarPontos();
+    },
+    e => falar("GPS: " + e.message + " — liga a localização!"),
+    {enableHighAccuracy:true, maximumAge:2000, timeout:15000}
+  );
+}
+function sincKmNativo(){
+  try{
+    const k = Android.getKm(hoje());
+    distancias[hoje()] = Math.round(k*1000)/1000;
+    localStorage.setItem("aa_dist", JSON.stringify(distancias));
+    atualizarUI();
+  }catch(e){}
+}
+function iniciarKmNativo(){
+  if(kmTimer) clearInterval(kmTimer);
+  kmTimer = setInterval(sincKmNativo, 3000);
+}
+function retomarNativo(){
+  if(window.Android && typeof Android.isTracking === "function" && Android.isTracking()){
+    aGravar = true;
+    document.getElementById("btnStart").style.opacity = .5;
+    iniciarKmNativo();
+  }
+}
+function enviarPontos(){
+  if(!uid) return;
+  if(enviados >= pts.length) return;
+  const lote = pts.slice(enviados).map(p=>({lat:p[0], lon:p[1], ts:Date.now()}));
+  enviados = pts.length;
+  rpc("agua_pontos",{p_uid:uid,p_pontos:lote}).catch(()=>{ enviados -= lote.length; });
+}
+function pararPercurso(){
+  if(!aGravar){ falar("Não estás a gravar nenhum percurso."); return; }
+  aGravar = false;
+  if(window.Android && typeof Android.stopTrack === "function"){
+    Android.stopTrack();
+    if(kmTimer){ clearInterval(kmTimer); kmTimer = null; }
+    sincKmNativo();
+  }
+  if(trackId){ navigator.geolocation.clearWatch(trackId); trackId = null; }
+  enviarPontos();
+  document.getElementById("btnStart").style.opacity = 1;
+  rpc("agua_dist",{p_uid:uid,p_dia:hoje(),p_km:kmHoje()}).catch(()=>{});
+  falar("Percurso guardado! " + pts.length + " pontos, " + kmHoje().toFixed(2) + " km hoje. ✅");
+}
+
+/* ====== RELATÓRIO (copos + distância) ====== */
+function verRelatorio(){
+  const dias = {};
+  registos.forEach(r => dias[r.data] = (dias[r.data]||0) + 1);
+  const ks = Object.keys(dias).sort();
+  const todosDias = [...new Set([...ks, ...Object.keys(distancias)])].sort();
+  let txt = "📊 Relatório de " + (u ? u.nome : "") + "\n\n";
+  if(!todosDias.length) txt += "Ainda sem registos. Bora beber água! 💧";
+  todosDias.forEach(d => {
+    const c = dias[d]||0, k = distancias[d]||0;
+    txt += d + "  " + "💧".repeat(Math.min(c,10)) + " " + c + " copos · 🚶 " + k.toFixed(2) + " km\n";
+  });
+  txt += "\n💧 Total: " + registos.length + " copos";
+  txt += "\n🚶 Distância total: " + kmTotal().toFixed(2) + " km";
+  txt += "\n🚶 Distância hoje: " + kmHoje().toFixed(2) + " km";
+  if(ks.length) txt += "\n🏆 Melhor dia (copos): " + Math.max(...ks.map(d=>dias[d]));
+  const ult = [...registos].reverse().find(r=>r.lat!=null);
+  txt += "\n📍 Último local: " + (ult ? ult.lat.toFixed(5)+", "+ult.lon.toFixed(5) : "—");
+  document.getElementById("relatorio").textContent = txt;
+}
+
+/* ====== LEMBRETES ====== */
+function iniciarLembretes(){
+  if(!("Notification" in window)) return;
+  Notification.requestPermission();
+  setInterval(()=>{
+    if(Notification.permission !== "granted") return;
+    new Notification("Gota-gota 🐣", {body: frases[Math.floor(Math.random()*frases.length)]
+      + " Hoje: " + coposHoje() + " copos e " + kmHoje().toFixed(1) + " km."});
+  }, 60*60*1000);
+}
+
+/* ====== SERVICE WORKER ====== */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+if(u) mostrarApp();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: Build AguaAmino
+
+on:
+  push:
+    branches: [main]
+    paths: ['aguaamino/**', '.github/workflows/aguaamino.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aguaamino
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee build.log || {
+            grep -E "^e: |error:|What went wrong" -A2 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+      - name: Publicar APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp user/build/outputs/apk/debug/*.apk AguaAmino-User.apk
+          cp master/build/outputs/apk/debug/*.apk AguaAmino-Master.apk
+          gh release delete aguaamino --yes --cleanup-tag || true
+          gh release create aguaamino AguaAmino-User.apk AguaAmino-Master.apk --title "AguaAmino (ultima build)" --notes "APKs debug" --target "$GITHUB_SHA"
