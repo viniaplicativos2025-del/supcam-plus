@@ -164,11 +164,17 @@ class CardView(
                 val enter = api.cgiRaw("set", "Playback", "enter")
                 Trace.log("Playback enter -> ${enter?.replace('\n', ' ')?.take(40)}")
                 inPlayback = true
-                Thread.sleep(1500)
-                for (prop in listOf("Normal", "Event", "Parking", "Photo", "DCIM")) {
+                Thread.sleep(3000)
+                Trace.log("modo apos enter: " + (api.cgiRaw("get", "Camera.Menu.sysworkmode")?.replace('\n', ' ')?.take(60)))
+                val dbg = StringBuilder()
+                for (prop in listOf("Normal", "Event", "Parking", "Photo", "Movie", "Video", "Picture", "DCIM")) {
                     val r = api.httpGet(
                         "http://${api.ip}/cgi-bin/Config.cgi?action=dir&property=$prop&format=all&from=0&count=100"
-                    ) ?: continue
+                    )
+                    val one = (r ?: "sem resposta").replace(Regex("\\s+"), " ").take(160)
+                    Trace.log("dir $prop -> $one")
+                    dbg.append(prop).append(": ").append(one.take(80)).append('\n')
+                    if (r == null) continue
                     raw = r
                     for (m in Regex("<file>(.*?)</file>", RegexOption.DOT_MATCHES_ALL).findAll(r)) {
                         val b = m.groupValues[1]
@@ -177,12 +183,13 @@ class CardView(
                         if (seen.add(n)) items.add(Item(n, sz))
                     }
                 }
+                raw = dbg.toString()
                 Trace.log("cartao ficheiros=${items.size} raw=${raw.replace('\n', ' ').take(120)}")
                 loaded = true
                 ui.post {
                     list.removeAllViews()
                     if (items.isEmpty()) {
-                        status.text = if (raw.isEmpty()) "Sem resposta da câmara." else "A câmara respondeu 0 ficheiros (cartão sem gravações?).\n" + raw.take(200)
+                        status.text = if (raw.isEmpty()) "Sem resposta da câmara." else "A câmara respondeu 0 ficheiros (cartão sem gravações?).\n" + raw.take(700)
                     } else {
                         status.text = "${items.size} ficheiros. Toca para ver a amostra."
                         for (it in items.sortedByDescending { it.name }) addRow(it)
