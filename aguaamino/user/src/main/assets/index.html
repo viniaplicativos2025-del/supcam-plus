@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d141f">
+<meta name="theme-color" content="#f3f7fb">
 <title>ÁguaAmino — User</title>
 <link rel="manifest" href="manifesto.json">
 <link rel="apple-touch-icon" href="icone.svg">
@@ -14,29 +14,28 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
-  --ink:#0d141f; --surface:#161f2c; --surface-2:#1f2a3a; --surface-3:#293548; --line:#2a3647;
-  --text:#eef3f8; --muted:#8fa0b5;
-  --brand:#2dd4bf; --brand-dark:#14938a;
-  --good:#34d399; --good-dark:#18835f;
-  --warn:#ff8a4c; --warn-dark:#c45a1f;
-  --danger:#ff6b6b; --danger-dark:#c73e3e;
-  --world-a:#0b1026; --world-b:#1b2550; --world-accent:#22d3ee;
+  --bg:#eef3f9; --card:#ffffff; --card-2:#f3f7fb; --line:#e0e8f1;
+  --text:#223246; --muted:#7a8aa0;
+  --brand:#17c3b2; --brand-dark:#0e9a8d;
+  --good:#3ecf7e; --good-dark:#239a56;
+  --warn:#ffb020; --warn-dark:#d98c00;
+  --danger:#ff6b6b; --danger-dark:#d94343;
+  --stage-a:#eaf3ff; --stage-b:#d3e6ff; --accent:#3b82f6; --mascot-light:#bfe0ff;
 }
 *{box-sizing:border-box}
 body{
-  margin:0; background:var(--ink);
-  background-image:radial-gradient(1100px 500px at 50% -10%, rgba(45,212,191,.12), transparent 60%);
-  color:var(--text); font-family:'Nunito',system-ui,sans-serif; -webkit-tap-highlight-color:transparent;
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'Nunito',system-ui,sans-serif; -webkit-tap-highlight-color:transparent;
 }
 #app{max-width:480px;margin:0 auto;padding:18px 16px 48px}
-h1{font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;font-size:26px;margin:4px 0 14px;text-align:center}
+h1{font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;font-size:26px;margin:4px 0 14px;text-align:center;color:var(--text)}
 section{display:none}
 section.ativa{display:block;animation:entra .35s ease}
 @keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 input,select{
   width:100%;padding:13px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--line);
-  background:var(--surface-2);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;
+  background:var(--card);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;
 }
 input::placeholder{color:var(--muted);font-weight:600}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -45,98 +44,107 @@ label{display:block;text-align:left;font-size:13px;color:var(--muted);margin-top
 button{
   font-family:'Baloo 2',system-ui,sans-serif;font-weight:700;font-size:16px;color:#06231f;background:var(--brand);
   border:0;border-radius:16px;padding:15px 18px;margin:6px 3px;width:100%;cursor:pointer;
-  box-shadow:0 4px 0 var(--brand-dark),0 8px 16px rgba(0,0,0,.35);
+  box-shadow:0 4px 0 var(--brand-dark),0 6px 14px rgba(20,60,80,.18);
   transition:transform .08s ease,box-shadow .08s ease;
 }
-button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-dark),0 3px 8px rgba(0,0,0,.3)}
-button.alt{background:var(--good);color:#062019;box-shadow:0 4px 0 var(--good-dark),0 8px 16px rgba(0,0,0,.35)}
-button.warn{background:var(--danger);color:#2a0a0a;box-shadow:0 4px 0 var(--danger-dark),0 8px 16px rgba(0,0,0,.35)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-dark),0 2px 6px rgba(20,60,80,.15)}
+button.alt{background:var(--good);color:#062019;box-shadow:0 4px 0 var(--good-dark),0 6px 14px rgba(20,60,80,.18)}
+button.warn{background:var(--danger);color:#360d0d;box-shadow:0 4px 0 var(--danger-dark),0 6px 14px rgba(20,60,80,.18)}
 button.small{
-  width:auto;background:var(--surface-2);color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;
-  font-size:13.5px;padding:11px 10px;box-shadow:0 3px 0 var(--surface-3),0 6px 12px rgba(0,0,0,.25);
+  width:auto;background:var(--card-2);color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;
+  font-size:13.5px;padding:11px 10px;box-shadow:0 3px 0 var(--line),0 4px 10px rgba(20,60,80,.1);
 }
-button.small:active{box-shadow:0 1px 0 var(--surface-3)}
+button.small:active{box-shadow:0 1px 0 var(--line)}
 .chips{display:flex;gap:8px;margin:10px 0}
 .chips>button{width:auto;flex:1 1 0;margin:0}
-button.bicho{background:var(--world-accent);color:#101418;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 16px rgba(0,0,0,.35)}
+button.bicho{background:var(--accent);color:#0c1420;box-shadow:0 4px 0 rgba(0,0,0,.2),0 6px 14px rgba(20,60,80,.18)}
 button.pulsa{animation:pl 1s infinite}
 @keyframes pl{50%{transform:scale(1.035)}}
 
 #fala{
-  position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;
   padding:13px 16px;margin:14px 0 10px;min-height:22px;font-weight:700;font-size:14.5px;
+  box-shadow:0 2px 8px rgba(20,60,80,.06);
 }
 #fala:not(:empty)::after{
-  content:"";position:absolute;left:28px;bottom:-8px;width:16px;height:16px;background:var(--surface);
+  content:"";position:absolute;left:28px;bottom:-8px;width:16px;height:16px;background:var(--card);
   border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg);border-radius:0 0 4px 0;
 }
 #ecraRegisto #fala{text-align:center}
 #ecraRegisto #fala::after{display:none}
 
 #pet{
-  position:relative;overflow:hidden;border-radius:26px;padding:18px 14px 14px;
-  background:radial-gradient(160% 140% at 50% -20%,var(--world-a),var(--world-b));
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.06),inset 0 -30px 50px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.45);
+  position:relative;overflow:hidden;border-radius:26px;padding:16px 14px 14px;
+  background:linear-gradient(160deg,var(--stage-a),var(--stage-b));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 10px 24px rgba(20,60,80,.12);
 }
-#pet.poupanca{background:linear-gradient(160deg,#10151c,#1b222c) !important}
-#naveTitulo{font-family:'Baloo 2';font-weight:700;font-size:14px;color:#fff;opacity:.9;text-align:center}
-#modulos{font-size:19px;letter-spacing:5px;margin:6px 0 0;text-align:center}
+#pet.poupanca .stage{filter:grayscale(.55) brightness(.92)}
+#naveTitulo{font-family:'Baloo 2';font-weight:700;font-size:14px;color:var(--text);opacity:.85;text-align:center}
+#modulos{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 0;min-height:0}
+.chip-mod{
+  display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.8);
+  border-radius:999px;padding:3px 9px 3px 6px;font-size:10.5px;font-weight:700;color:var(--text);
+}
+.chip-mod span{font-size:14px}
+.stage{display:flex;justify-content:center}
 #mascote{
-  font-size:72px;line-height:1;text-align:center;margin:4px auto 2px;width:104px;height:104px;
-  display:flex;align-items:center;justify-content:center;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%);
-  animation:b 2.2s ease-in-out infinite;
+  width:132px;height:124px;margin:4px auto 0;animation:b 2.4s ease-in-out infinite;
 }
-@keyframes b{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-#trips{font-size:28px;letter-spacing:6px;min-height:34px;text-align:center}
-#petNome{font-family:'Baloo 2';font-weight:700;color:#fff;margin:6px 0 10px;text-align:center;font-size:15px}
-.linha{font-size:12.5px;margin:6px 0;color:#e7edf5;display:flex;align-items:center;gap:8px;font-weight:700}
-.barra{flex:1;height:9px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+#mascote svg{width:100%;height:100%;display:block}
+@keyframes b{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+#trips{display:flex;justify-content:center;gap:5px;margin-top:2px;min-height:0}
+.chip-trip{
+  display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
+  background:#fff;border:1px solid rgba(255,255,255,.9);font-size:16px;box-shadow:0 2px 5px rgba(20,60,80,.12);
+}
+#petNome{font-family:'Baloo 2';font-weight:700;color:var(--text);margin:6px 0 10px;text-align:center;font-size:15px}
+.linha{font-size:12.5px;margin:6px 0;color:var(--text);display:flex;align-items:center;gap:8px;font-weight:700}
+.barra{flex:1;height:9px;background:rgba(255,255,255,.65);border-radius:6px;overflow:hidden}
 .barra i{display:block;height:100%;width:0;border-radius:6px;transition:width .5s ease}
-#bSede{background:var(--world-accent)}
+#bSede{background:var(--accent)}
 #bFeliz{background:#ffb74d}
-#bXp{background:#c084fc}
-#petSerie{justify-content:center;color:#fff;opacity:.85;font-size:12px}
-#colecao{font-size:19px;min-height:24px;margin-top:8px;text-align:center;letter-spacing:2px}
+#bXp{background:#a855f7}
+#petSerie{justify-content:center;color:var(--text);opacity:.8;font-size:12px}
+#colecao{font-size:17px;min-height:22px;margin-top:6px;text-align:center;letter-spacing:2px}
 
 .gota{position:absolute;top:-30px;font-size:22px;animation:cai 1.8s linear forwards;pointer-events:none}
 @keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:0}}
 
 .stats{display:flex;gap:8px;margin:14px 0 6px;flex-wrap:wrap}
 .stat{
-  flex:1 1 auto;min-width:72px;background:var(--surface);border:1px solid var(--line);
+  flex:1 1 auto;min-width:72px;background:var(--card);border:1px solid var(--line);
   border-radius:14px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;
 }
 .stat b{display:block;font-family:'Baloo 2';font-size:17px;color:var(--text);font-weight:700}
 #copos{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:8px 0}
 .copo{font-size:24px}
 
-#mapa{height:230px;border-radius:20px;margin:14px 0;border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#mapa{height:230px;border-radius:20px;margin:14px 0;border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,60,80,.1)}
 
 #relatorio{
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;
-  white-space:pre-wrap;font-size:13px;color:#d7e1ec;line-height:1.6;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;
+  white-space:pre-wrap;font-size:13px;color:var(--text);line-height:1.6;
   font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;
 }
 
 #listaCenarios{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 button.cen{
   width:auto;aspect-ratio:1/.72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  background:var(--surface);color:var(--text);border:2px solid var(--line);border-radius:20px;
-  box-shadow:0 4px 0 var(--surface-3),0 8px 16px rgba(0,0,0,.3);font-size:14px;font-family:'Baloo 2';font-weight:700;
+  background:var(--card);color:var(--text);border:2px solid var(--line);border-radius:20px;
+  box-shadow:0 3px 0 var(--line),0 6px 14px rgba(20,60,80,.1);font-size:14px;font-family:'Baloo 2';font-weight:700;
   margin:0;padding:14px 8px;
 }
-button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--surface-2)}
+button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--card-2)}
 
-.cfg-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-#cfgInfo{margin-top:8px;font-size:13.5px;color:var(--brand);font-weight:700}
+.cfg-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+#cfgInfo{margin-top:8px;font-size:13.5px;color:var(--brand-dark);font-weight:700}
 
-#alerta{position:fixed;inset:0;background:rgba(5,8,14,.78);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+#alerta{position:fixed;inset:0;background:rgba(15,25,35,.55);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
 #alerta .caixa{
-  background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;max-width:340px;
-  box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center;
+  background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;max-width:340px;
+  box-shadow:0 16px 40px rgba(20,60,80,.3);text-align:center;
 }
-#alerta .grande{font-family:'Baloo 2';font-size:24px;font-weight:700;line-height:1.2;margin-bottom:8px}
+#alerta .grande{font-family:'Baloo 2';font-size:24px;font-weight:700;line-height:1.2;margin-bottom:8px;color:var(--text)}
 #alerta .sub{font-size:14.5px;margin-bottom:16px;color:var(--muted);font-weight:700}
 
 @media (prefers-reduced-motion: reduce){
@@ -148,7 +156,7 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--sur
 <div id="app">
 
 <section id="ecraRegisto" class="ativa">
-  <div id="mascote">🐣</div>
+  <div id="mascoteRegisto" style="width:96px;height:90px;margin:4px auto 6px"></div>
   <h1>ÁguaAmino</h1>
   <div id="fala">Olá! Sou o Gota-gota. Diz-me quem és e vamos beber água! 💧</div>
   <input id="nome" placeholder="O teu nome" autocomplete="name">
@@ -188,7 +196,7 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--sur
   <div id="pet">
     <div id="naveTitulo">🚀 Nave Aqua-1</div>
     <div id="modulos"></div>
-    <div id="mascote">🐣</div>
+    <div class="stage"><div id="mascote"></div></div>
     <div id="trips"></div>
     <div id="petNome"></div>
     <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
@@ -239,6 +247,32 @@ function rpc(fn, args){
     body:JSON.stringify(args)}).then(async r=>{ if(!r.ok){ let m=r.status; try{m=(await r.json()).message||m}catch(e){} throw new Error(m); } const t=await r.text(); return t?JSON.parse(t):null; });
 }
 
+/* ====== MASCOTE EM SVG (um só bichinho, consistente, sem passaros) ====== */
+function mascoteSvg(){
+  return '<svg viewBox="0 0 160 150" xmlns="http://www.w3.org/2000/svg">'
+    + '<defs><linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" style="stop-color:var(--mascot-light)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs>'
+    + '<g id="mAcc"></g>'
+    + '<ellipse cx="80" cy="60" rx="46" ry="42" fill="url(#bodyGrad)"/>'
+    + '<ellipse cx="80" cy="100" rx="54" ry="44" fill="url(#bodyGrad)"/>'
+    + '<ellipse cx="62" cy="42" rx="13" ry="9" fill="#ffffff" opacity="0.35"/>'
+    + '<circle cx="46" cy="78" r="9" fill="#ff8a8a" opacity="0.4"/>'
+    + '<circle cx="114" cy="78" r="9" fill="#ff8a8a" opacity="0.4"/>'
+    + '<g id="mEyesAwake">'
+    + '  <ellipse cx="62" cy="64" rx="10.5" ry="13.5" fill="#fff"/><ellipse cx="98" cy="64" rx="10.5" ry="13.5" fill="#fff"/>'
+    + '  <circle cx="63" cy="67" r="5.2" fill="#223246"/><circle cx="99" cy="67" r="5.2" fill="#223246"/>'
+    + '  <circle cx="60.5" cy="64" r="1.8" fill="#fff"/><circle cx="96.5" cy="64" r="1.8" fill="#fff"/>'
+    + '</g>'
+    + '<g id="mEyesSleepy" style="display:none">'
+    + '  <path d="M53 64 Q62 70 71 64" stroke="#223246" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    + '  <path d="M89 64 Q98 70 107 64" stroke="#223246" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    + '  <text x="118" y="36" font-size="15" fill="#223246" opacity="0.6">Zzz</text>'
+    + '</g>'
+    + '<path id="mMouth" d="M66 86 Q80 96 94 86" stroke="#223246" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '</svg>';
+}
+document.getElementById("mascote").innerHTML = mascoteSvg();
+document.getElementById("mascoteRegisto").innerHTML = mascoteSvg();
 
 let u = JSON.parse(localStorage.getItem("aa_user") || "null");
 let registos = JSON.parse(localStorage.getItem("aa_reg") || "[]");
@@ -515,40 +549,67 @@ function guardarCfg(){
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
 }
 
-/* ====== CENÁRIOS DE JOGO (bichinho + tripulação) ====== */
+/* ====== CENÁRIOS DE JOGO (um só bichinho; cada mundo muda cor e acessórios) ====== */
 const CENARIOS = {
   nave: {nome:"Nave Aqua-1", icone:"🚀", desc:"És o Engenheiro de Água de uma nave espacial. Mantém o reservatório cheio!",
-    titulo:"🚀 Nave Aqua-1", rotulo:"🚀 Reservatório", bgA:"#0b1026", bgB:"#1b2550", accent:"#22d3ee", dorme:"modo poupança 🌙",
-    estagios:["🥚","👽","🛸","🤖","🧑‍🚀"],
+    titulo:"🚀 Nave Aqua-1", rotulo:"🚀 Reservatório",
+    stageA:"#eaf3ff", stageB:"#cfe3ff", accent:"#3b82f6", mascotLight:"#bfe0ff", dorme:"modo poupança 🌙",
     modulos:{2:["🌱","Estufa"],3:["🔬","Laboratório"],4:["🎵","Sala de música"],5:["🔭","Observatório"]},
     trips:[{e:"🪐",nome:"Zuri",nivel:2,falas:["Hidrazul! 💙","Os meus tentáculos agradecem!","Mais um e faço café ☕"]},
            {e:"🛰️",nome:"Blip",nivel:3,falas:["BIP! Reservatório a subir 📈","A calcular… delicioso.","Beep boop, obrigado, capitão!"]}],
     objetos:["🔭","🛰️","🪐","🧪","🎸","🍕","📻","🧸","🌌","🪩"],
     sobe:"Reservatório a subir!", baixo:"Reservatório baixo!", emerg:"⚡ Reabastecimento de emergência! +15 XP. A tripulação acordou!"},
   deserto: {nome:"Caravana do Deserto", icone:"🏜️", desc:"Atravessa o deserto com a tua caravana. O cantil é a vida!",
-    titulo:"🏜️ Caravana do Deserto", rotulo:"🧴 Cantil", bgA:"#2b1608", bgB:"#5c3414", accent:"#f5a623", dorme:"tempestade de areia 🌪️",
-    estagios:["🦎","🐍","🐫","🐪","🧿"],
+    titulo:"🏜️ Caravana do Deserto", rotulo:"🧴 Cantil",
+    stageA:"#fff3e0", stageB:"#ffe0b2", accent:"#f59e0b", mascotLight:"#ffe1a8", dorme:"tempestade de areia 🌪️",
     modulos:{2:["🌴","Oásis"],3:["⛺","Acampamento"],4:["🏺","Mercado"],5:["🗿","Templo perdido"]},
     trips:[{e:"🧞",nome:"Sadiq",nivel:2,falas:["Um desejo? Mais água! ✨","Que frescura, viajante!","Isto vale ouro, amigo."]},
            {e:"🦂",nome:"Pico",nivel:3,falas:["Ssst… bebe devagar 🦂","Até as dunas ficaram felizes!","Pico aprova este oásis."]}],
     objetos:["🏺","🪙","🗝️","📜","💎","🧭","🪔","🌵","🦴","🔱"],
     sobe:"Cantil a encher!", baixo:"Cantil quase vazio!", emerg:"⚡ Oásis encontrado! +15 XP. A caravana acordou!"},
   reino: {nome:"Reino de Aquária", icone:"🏰", desc:"A água é a tua mana. Mantém a magia viva no reino!",
-    titulo:"🏰 Reino de Aquária", rotulo:"🔮 Mana", bgA:"#1a0e2e", bgB:"#3a1852", accent:"#c084fc", dorme:"feitiço adormecido 💤",
-    estagios:["🥚","🐲","🐉","🦄","🧙"],
+    titulo:"🏰 Reino de Aquária", rotulo:"🔮 Mana",
+    stageA:"#f6ecff", stageB:"#e4ccff", accent:"#a855f7", mascotLight:"#e6c9ff", dorme:"feitiço adormecido 💤",
     modulos:{2:["🏰","Torre"],3:["📚","Biblioteca"],4:["⚗️","Alquimia"],5:["🔮","Torre das estrelas"]},
     trips:[{e:"🧚",nome:"Luma",nivel:2,falas:["Cintila! Mais mana! ✨","A magia agradece, mestre!","Plim! Que poção deliciosa."]},
            {e:"🐸",nome:"Bufo",nivel:3,falas:["Croac, sábia escolha! 🐸","Os livros dizem: bebe mais.","A tua mana brilha, aprendiz."]}],
     objetos:["🗡️","🛡️","📖","🔮","👑","🏹","🧪","🪄","💍","🕯️"],
     sobe:"Mana a subir!", baixo:"Mana quase a acabar!", emerg:"⚡ Feitiço de recarga! +15 XP. O reino acordou!"},
   estadio: {nome:"Estádio Aqua FC", icone:"⚽", desc:"Treina a equipa até à taça. Sem energia não há golos!",
-    titulo:"⚽ Estádio Aqua FC", rotulo:"⚡ Energia", bgA:"#07231a", bgB:"#124a2e", accent:"#4ade80", dorme:"intervalo 😴",
-    estagios:["⚽","🧒","🏃","🦸","🏆"],
+    titulo:"⚽ Estádio Aqua FC", rotulo:"⚡ Energia",
+    stageA:"#eafbf0", stageB:"#cdf3da", accent:"#22c55e", mascotLight:"#bdf0cd", dorme:"intervalo 😴",
     modulos:{2:["🏋️","Ginásio"],3:["📋","Quadro tático"],4:["🏟️","Estádio"],5:["🏆","Sala de troféus"]},
     trips:[{e:"🧑‍🏫",nome:"Mister",nivel:2,falas:["Assim é que é, campeão! 📣","Hidratação é metade do jogo!","Golo! Quer dizer… copo!"]},
            {e:"🧤",nome:"Paredão",nivel:3,falas:["Defendi essa sede! 🧤","Nem uma gota passa!","Bom copo, capitão!"]}],
     objetos:["⚽","🥅","🧤","👟","🏆","🥇","📣","🧢","🎽","🚩"],
     sobe:"Energia a subir!", baixo:"Energia em baixo!", emerg:"⚡ Água de emergência no banco! +15 XP. A equipa acordou!"}
+};
+/* Acessórios do bichinho por nível (2 a 5), desenhados em cima do mesmo corpo. {A} = cor do mundo. */
+const ACESSORIOS = {
+  nave: {
+    2:'<line x1="80" y1="14" x2="80" y2="0" stroke="{A}" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="0" r="5" fill="{A}"/>',
+    3:'<path d="M50 50 Q80 40 110 50" stroke="{A}" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.55"/>',
+    4:'<polygon points="22,96 10,110 26,108" fill="{A}"/><polygon points="138,96 150,110 134,108" fill="{A}"/>',
+    5:'<circle cx="80" cy="78" r="72" fill="none" stroke="{A}" stroke-width="3" opacity="0.3"/><circle cx="30" cy="20" r="3" fill="{A}"/><circle cx="130" cy="18" r="3" fill="{A}"/>'
+  },
+  deserto: {
+    2:'<path d="M42 28 Q80 2 118 28 L112 44 Q80 22 48 44 Z" fill="{A}"/>',
+    3:'<rect x="52" y="52" width="24" height="12" rx="6" fill="#2a2016" opacity="0.85"/><rect x="84" y="52" width="24" height="12" rx="6" fill="#2a2016" opacity="0.85"/><rect x="76" y="56" width="8" height="4" fill="#2a2016" opacity="0.85"/>',
+    4:'<circle cx="24" cy="100" r="7" fill="none" stroke="{A}" stroke-width="3"/><circle cx="136" cy="100" r="7" fill="none" stroke="{A}" stroke-width="3"/>',
+    5:'<circle cx="80" cy="78" r="72" fill="none" stroke="{A}" stroke-width="3" stroke-dasharray="4 6" opacity="0.4"/>'
+  },
+  reino: {
+    2:'<path d="M80 18 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 Z" fill="{A}"/>',
+    3:'<circle cx="46" cy="46" r="2.5" fill="{A}"/><circle cx="114" cy="46" r="2.5" fill="{A}"/><circle cx="80" cy="30" r="2.5" fill="{A}"/>',
+    4:'<path d="M20 90 Q10 110 24 128" stroke="{A}" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.5"/><path d="M140 90 Q150 110 136 128" stroke="{A}" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.5"/>',
+    5:'<path d="M54 18 L60 2 L70 16 L80 0 L90 16 L100 2 L106 18 Z" fill="#ffd34d" stroke="#b8860b" stroke-width="1.5"/>'
+  },
+  estadio: {
+    2:'<rect x="46" y="40" width="68" height="11" rx="5.5" fill="{A}"/>',
+    3:'<circle cx="22" cy="98" r="7" fill="none" stroke="{A}" stroke-width="3"/><circle cx="138" cy="98" r="7" fill="none" stroke="{A}" stroke-width="3"/>',
+    4:'<path d="M60 128 L80 140 L100 128" stroke="{A}" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    5:'<text x="80" y="22" text-anchor="middle" font-size="18">🏆</text>'
+  }
 };
 const MAIN_FALAS = ["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰"];
 let pet = JSON.parse(localStorage.getItem("aa_pet") || "null");
@@ -593,19 +654,35 @@ function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=4
 function petRender(){
   if(!pet) return;
   const c = cen(), n = petNivel(), pou = pet.sede < 15;
-  const m = document.querySelector("#ecraApp #mascote");
-  m.textContent = pou ? "😴" : c.estagios[Math.min(n, c.estagios.length)-1];
-  m.style.animationDuration = pet.sede < 30 ? "0.6s" : "2.2s";
   const pe = document.getElementById("pet");
   pe.classList.toggle("poupanca", pou);
-  pe.style.setProperty("--world-a", c.bgA);
-  pe.style.setProperty("--world-b", c.bgB);
-  pe.style.setProperty("--world-accent", c.accent);
+  pe.style.setProperty("--stage-a", c.stageA);
+  pe.style.setProperty("--stage-b", c.stageB);
+  pe.style.setProperty("--accent", c.accent);
+  pe.style.setProperty("--mascot-light", c.mascotLight);
   document.getElementById("naveTitulo").textContent = pou ? c.titulo + " · " + c.dorme : c.titulo;
   document.getElementById("rotuloRes").textContent = c.rotulo;
-  let mods = ""; for(const k in c.modulos) mods += n >= +k ? c.modulos[k][0] : "🔒";
-  document.getElementById("modulos").textContent = mods;
-  document.getElementById("trips").textContent = c.trips.filter(t=>n >= t.nivel).map(t=>pou ? "😴" : t.e).join(" ");
+
+  const tabela = ACESSORIOS[pet.cenario] || ACESSORIOS.nave;
+  let acc = "";
+  for(let lvl=2; lvl<=5; lvl++) if(n >= lvl && tabela[lvl]) acc += tabela[lvl].split("{A}").join(c.accent);
+  const accEl = document.querySelector("#ecraApp #mAcc");
+  if(accEl) accEl.innerHTML = acc;
+
+  const awake = document.querySelector("#ecraApp #mEyesAwake"), sleepy = document.querySelector("#ecraApp #mEyesSleepy");
+  if(awake) awake.style.display = pou ? "none" : "block";
+  if(sleepy) sleepy.style.display = pou ? "block" : "none";
+  const mouth = document.querySelector("#ecraApp #mMouth");
+  if(mouth) mouth.setAttribute("d", pou ? "M70 88 Q80 84 90 88" : (pet.feliz>=50 ? "M64 86 Q80 102 96 86" : "M68 90 Q80 82 92 90"));
+
+  let modsHtml = "";
+  for(const k in c.modulos) if(n >= +k) modsHtml += '<span class="chip-mod"><span>'+c.modulos[k][0]+'</span>'+c.modulos[k][1]+'</span>';
+  document.getElementById("modulos").innerHTML = modsHtml;
+
+  let tripsHtml = "";
+  c.trips.filter(t=>n >= t.nivel).forEach(t=>{ tripsHtml += '<span class="chip-trip" title="'+t.nome+'">'+t.e+'</span>'; });
+  document.getElementById("trips").innerHTML = tripsHtml;
+
   document.getElementById("petNome").textContent = pet.nome + " " + petHumor() + " · nível " + n;
   document.getElementById("bSede").style.width = pet.sede + "%";
   document.getElementById("bFeliz").style.width = pet.feliz + "%";
