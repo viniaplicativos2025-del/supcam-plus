@@ -107,6 +107,18 @@ button.pulsa{animation:pl 1s infinite}
 #petSerie{justify-content:center;color:var(--text);opacity:.8;font-size:12px}
 #colecao{font-size:17px;min-height:22px;margin-top:6px;text-align:center;letter-spacing:2px}
 
+.corpo-wrap{text-align:center;margin:6px 0 2px}
+#corpoSvg{width:132px;height:auto}
+#corpoAgua{transition:y .6s ease,height .6s ease}
+#aguaPct{font-family:'Baloo 2';font-weight:800;color:var(--accent,#3b82f6);font-size:15px;margin-top:-4px}
+.refeicoes-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
+.ref-chip{
+  width:auto;margin:0;padding:7px 10px;font-size:12px;font-weight:700;border-radius:999px;
+  background:var(--card);color:var(--text);border:1.5px dashed var(--line);box-shadow:none;
+}
+.ref-chip.feito{background:var(--good);color:#062019;border:1.5px solid var(--good-dark);box-shadow:0 2px 0 var(--good-dark)}
+#refeicoesResumo{text-align:center;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+
 .gota{position:absolute;top:-30px;font-size:22px;animation:cai 1.8s linear forwards;pointer-events:none}
 @keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:0}}
 
@@ -188,28 +200,42 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
       <option value="120">A cada 2 horas</option>
     </select>
   </div>
+  <div class="cfg-card" style="margin-top:10px">
+    <label style="margin-top:0">Corpo</label>
+    <select id="cfgGenero"><option value="h">Homem</option><option value="m">Mulher</option></select>
+    <label>Nº de refeições por dia</label>
+    <select id="cfgNumRef" onchange="mudarNumRef()"><option value="5">5</option><option value="6">6</option></select>
+    <div id="cfgRefHoras"></div>
+  </div>
+  <div class="cfg-card" style="margin-top:10px">
+    <label style="margin-top:0">⚖️ Peso da semana (kg, opcional)</label>
+    <input id="cfgPesoInicio" type="number" step="0.1" placeholder="Início da semana">
+    <input id="cfgPesoFim" type="number" step="0.1" placeholder="Fim da semana">
+  </div>
   <button onclick="guardarCfg()">Guardar</button>
   <button class="small" onclick="fecharCfg()">Voltar</button>
 </section>
 
 <section id="ecraApp">
-  <div id="pet">
-    <div id="naveTitulo">🚀 Nave Aqua-1</div>
-    <div id="modulos"></div>
-    <div class="stage"><div id="mascote"></div></div>
-    <div id="trips"></div>
-    <div id="petNome"></div>
-    <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
-    <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
-    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
-    <div class="linha" id="petSerie"></div>
-    <div id="colecao"></div>
+  <div class="corpo-wrap">
+    <svg id="corpoSvg" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
+      <defs><clipPath id="bodyClip"><path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z"/></clipPath></defs>
+      <path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z" fill="#eef3f9"/>
+      <rect id="corpoAgua" x="25" y="205" width="70" height="0" fill="#3b82f6" opacity="0.85" clip-path="url(#bodyClip)"/>
+      <path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z" fill="none" stroke="#c7d3e0" stroke-width="2"/>
+      <circle cx="60" cy="32" r="20" fill="#f3c9a3" stroke="#c7d3e0" stroke-width="2"/>
+      <path id="cabeloH" d="M40,24 Q60,6 80,24 L80,30 Q60,16 40,30 Z" fill="#4a3324"/>
+      <path id="cabeloM" d="M38,22 Q60,2 82,22 L86,55 Q78,40 76,30 Q60,42 44,30 Q42,40 34,55 Z" fill="#4a3324" style="display:none"/>
+      <circle cx="53" cy="33" r="2" fill="#223246"/><circle cx="67" cy="33" r="2" fill="#223246"/>
+      <path d="M54,42 Q60,46 66,42" stroke="#223246" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div id="aguaPct">0%</div>
   </div>
+  <div id="refeicoesRow" class="refeicoes-row"></div>
+  <div id="refeicoesResumo"></div>
   <div id="fala"></div>
-  <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
   <div class="chips">
-    <button class="small" onclick="fazerFestas()">🤗 Festas</button>
-    <button class="small" onclick="abrirCenarios()">🎮 Jogo</button>
+    <button class="small" id="btnJogoMain" onclick="abrirJogo()">🔒 Jogo</button>
     <button class="small" onclick="abrirCfg()">⚙️ Definições</button>
   </div>
   <div class="stats">
@@ -230,6 +256,28 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
     <button class="small" onclick="sair()">🚪 Sair</button>
   </div>
   <div id="relatorio"></div>
+</section>
+
+<section id="ecraJogo">
+  <div id="pet">
+    <div id="naveTitulo">🚀 Nave Aqua-1</div>
+    <div id="modulos"></div>
+    <div class="stage"><div id="mascote"></div></div>
+    <div id="trips"></div>
+    <div id="petNome"></div>
+    <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
+    <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
+    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
+    <div class="linha" id="petSerie"></div>
+    <div id="colecao"></div>
+  </div>
+  <div id="fala"></div>
+  <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
+  <div class="chips">
+    <button class="small" onclick="fazerFestas()">🤗 Festas</button>
+    <button class="small" onclick="abrirCenarios()">🔁 Trocar jogo</button>
+    <button class="small" onclick="fecharJogo()">⬅ Voltar</button>
+  </div>
 </section>
 
 </div>
@@ -506,7 +554,10 @@ if("serviceWorker" in navigator){
 }
 
 /* ====== DEFINIÇÕES DE CONSUMO ====== */
-let cfg = Object.assign({meta:2000, ml:250}, JSON.parse(localStorage.getItem("aa_cfg") || "{}"));
+let cfg = Object.assign({meta:2000, ml:250, genero:"h",
+  refeicoesHoras:["08:00","11:00","13:30","16:30","20:00"], pesoInicio:null, pesoFim:null},
+  JSON.parse(localStorage.getItem("aa_cfg") || "{}"));
+let registosComida = JSON.parse(localStorage.getItem("aa_comida") || "[]");
 function mlHoje(){ return registos.filter(r=>r.data===hoje()).reduce((t,r)=>t+(r.ml||250),0); }
 function copoMeta(){ return Math.max(1, Math.ceil(cfg.meta / cfg.ml)); }
 function infoCfg(){
@@ -514,10 +565,27 @@ function infoCfg(){
   document.getElementById("cfgInfo").textContent = (m > 0 && c > 0) ? "= " + Math.ceil(m/c) + " copos de " + c + " ml por dia (" + (m/1000).toFixed(1) + " L)" : "";
 }
 function temLembretesNativos(){ return window.Android && typeof Android.getLembretes === "function"; }
+function renderRefHoras(){
+  let h = "";
+  cfg.refeicoesHoras.forEach((t,i)=>{ h += '<input type="time" value="'+t+'" onchange="cfg.refeicoesHoras['+i+']=this.value">'; });
+  document.getElementById("cfgRefHoras").innerHTML = h;
+}
+function mudarNumRef(){
+  const n = +document.getElementById("cfgNumRef").value;
+  const base = ["08:00","11:00","13:30","16:30","19:30","21:30"];
+  while(cfg.refeicoesHoras.length < n) cfg.refeicoesHoras.push(base[cfg.refeicoesHoras.length] || "20:00");
+  while(cfg.refeicoesHoras.length > n) cfg.refeicoesHoras.pop();
+  renderRefHoras();
+}
 function abrirCfg(){
   const sel = document.getElementById("cfgMl");
   sel.innerHTML = [100,150,200,250,300,330,400,500].map(v=>'<option value="'+v+'"'+(v===cfg.ml?' selected':'')+'>'+v+' ml</option>').join("");
   document.getElementById("cfgMeta").value = cfg.meta;
+  document.getElementById("cfgGenero").value = cfg.genero;
+  document.getElementById("cfgNumRef").value = cfg.refeicoesHoras.length;
+  renderRefHoras();
+  document.getElementById("cfgPesoInicio").value = cfg.pesoInicio || "";
+  document.getElementById("cfgPesoFim").value = cfg.pesoFim || "";
   infoCfg();
   document.getElementById("boxLembretes").style.display = temLembretesNativos() ? "block" : "none";
   if(temLembretesNativos()){
@@ -538,15 +606,64 @@ function fecharCfg(){
 function guardarCfg(){
   const m = +document.getElementById("cfgMeta").value, c = +document.getElementById("cfgMl").value;
   if(!(m >= 500 && m <= 6000)){ alert("Meta entre 500 e 6000 ml."); return; }
-  cfg = {meta: Math.round(m), ml: c};
+  const pi = document.getElementById("cfgPesoInicio").value, pf = document.getElementById("cfgPesoFim").value;
+  cfg = {meta: Math.round(m), ml: c, genero: document.getElementById("cfgGenero").value,
+    refeicoesHoras: cfg.refeicoesHoras.slice(), pesoInicio: pi ? +pi : null, pesoFim: pf ? +pf : null};
   localStorage.setItem("aa_cfg", JSON.stringify(cfg));
   if(temLembretesNativos()){
     const on = document.getElementById("cfgLembreteOn").checked;
     const iv = +document.getElementById("cfgIntervalo").value;
     Android.setLembretes(on, 8, 22, iv);
   }
-  atualizarUI(); fecharCfg();
+  atualizarUI(); corpoRender(); fecharCfg();
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
+}
+
+/* ====== CORPO (água + refeições) ====== */
+function jaComeu(i){ return registosComida.some(r=>r.data===hoje() && r.idx===i); }
+function refeicoesFeitasHoje(){ return registosComida.filter(r=>r.data===hoje()).length; }
+function jogoDesbloqueado(){ return mlHoje() >= cfg.meta && refeicoesFeitasHoje() >= cfg.refeicoesHoras.length; }
+function comerRefeicao(i){
+  if(!uid){ alert("Faz o registo primeiro."); return; }
+  if(jaComeu(i)){ falar("Já marcaste essa refeição hoje. ✅"); return; }
+  registosComida.push({data:hoje(), idx:i, ts:Date.now()});
+  localStorage.setItem("aa_comida", JSON.stringify(registosComida));
+  if(!pet) petInit();
+  pet.comida = Math.min(100, (pet.comida||0) + Math.round(100/cfg.refeicoesHoras.length));
+  guardarPet();
+  corpoRender();
+  falar(jogoDesbloqueado() ? "🎮 Jogo desbloqueado! Já podes jogar. 🎉" : "🍽️ Refeição registada! " + refeicoesFeitasHoje() + "/" + cfg.refeicoesHoras.length + " hoje.");
+}
+function corpoRender(){
+  if(!pet) return;
+  const pct = Math.max(0, Math.min(100, pet.sede));
+  const h = 150*pct/100, y = 205-h;
+  const fill = document.getElementById("corpoAgua");
+  if(fill){ fill.setAttribute("y", y); fill.setAttribute("height", h); }
+  const el = document.getElementById("aguaPct"); if(el) el.textContent = Math.round(pct) + "%";
+  const ch = document.getElementById("cabeloH"), cm = document.getElementById("cabeloM");
+  if(ch && cm){ ch.style.display = cfg.genero === "m" ? "none" : "block"; cm.style.display = cfg.genero === "m" ? "block" : "none"; }
+  let h2 = "";
+  cfg.refeicoesHoras.forEach((hr,i)=>{
+    const feito = jaComeu(i);
+    h2 += '<button class="ref-chip' + (feito?' feito':'') + '" onclick="comerRefeicao(' + i + ')">' + (feito?'✅':'🍽️') + ' ' + hr + '</button>';
+  });
+  const rc = document.getElementById("refeicoesRow"); if(rc) rc.innerHTML = h2;
+  const rr = document.getElementById("refeicoesResumo"); if(rr) rr.textContent = refeicoesFeitasHoje() + "/" + cfg.refeicoesHoras.length + " refeições hoje";
+  const jb = document.getElementById("btnJogoMain");
+  if(jb) jb.textContent = jogoDesbloqueado() ? "🎮 Jogo (desbloqueado!)" : "🔒 Jogo";
+}
+function abrirJogo(){
+  if(!jogoDesbloqueado()){ falar("🔒 Cumpre a meta de água e todas as refeições de hoje para desbloquear o jogo."); return; }
+  document.getElementById("ecraApp").classList.remove("ativa");
+  document.getElementById("ecraJogo").classList.add("ativa");
+  petRender();
+  falar(cen().icone + " " + cen().nome + "!");
+}
+function fecharJogo(){
+  document.getElementById("ecraJogo").classList.remove("ativa");
+  document.getElementById("ecraApp").classList.add("ativa");
+  setTimeout(()=>{ if(mapa) mapa.invalidateSize(); }, 200);
 }
 
 /* ====== CENÁRIOS DE JOGO (um só bichinho; cada mundo muda cor e acessórios) ====== */
@@ -613,6 +730,7 @@ const ACESSORIOS = {
 };
 const MAIN_FALAS = ["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰"];
 let pet = JSON.parse(localStorage.getItem("aa_pet") || "null");
+let origemCenarios = "ecraApp";
 let petTimer = null, ultFala = 0, ultFesta = 0;
 function guardarPet(){ localStorage.setItem("aa_pet", JSON.stringify(pet)); }
 function cen(){ return CENARIOS[pet.cenario] || CENARIOS.nave; }
@@ -624,6 +742,7 @@ function petInit(nome){
   pet.escudos = pet.escudos || 0; pet.protegidos = pet.protegidos || []; pet.ultEscudo = pet.ultEscudo || "";
   pet.cenario = CENARIOS[pet.cenario] ? pet.cenario : "nave";
   pet.colecoes = pet.colecoes || {nave: pet.colecao || []};
+  pet.comida = pet.comida == null ? 60 : pet.comida;
   guardarPet();
 }
 function petNivel(){ return Math.floor(pet.xp/50)+1; }
@@ -653,6 +772,7 @@ function verificarEscudo(){
 function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=40 ? "🙂" : pet.sede>=15 ? "😟" : "😭"; }
 function petRender(){
   if(!pet) return;
+  corpoRender();
   const c = cen(), n = petNivel(), pou = pet.sede < 15;
   const pe = document.getElementById("pet");
   pe.classList.toggle("poupanca", pou);
@@ -666,13 +786,13 @@ function petRender(){
   const tabela = ACESSORIOS[pet.cenario] || ACESSORIOS.nave;
   let acc = "";
   for(let lvl=2; lvl<=5; lvl++) if(n >= lvl && tabela[lvl]) acc += tabela[lvl].split("{A}").join(c.accent);
-  const accEl = document.querySelector("#ecraApp #mAcc");
+  const accEl = document.querySelector("#ecraJogo #mAcc");
   if(accEl) accEl.innerHTML = acc;
 
-  const awake = document.querySelector("#ecraApp #mEyesAwake"), sleepy = document.querySelector("#ecraApp #mEyesSleepy");
+  const awake = document.querySelector("#ecraJogo #mEyesAwake"), sleepy = document.querySelector("#ecraJogo #mEyesSleepy");
   if(awake) awake.style.display = pou ? "none" : "block";
   if(sleepy) sleepy.style.display = pou ? "block" : "none";
-  const mouth = document.querySelector("#ecraApp #mMouth");
+  const mouth = document.querySelector("#ecraJogo #mMouth");
   if(mouth) mouth.setAttribute("d", pou ? "M70 88 Q80 84 90 88" : (pet.feliz>=50 ? "M64 86 Q80 102 96 86" : "M68 90 Q80 82 92 90"));
 
   let modsHtml = "";
@@ -699,6 +819,7 @@ function petTick(){
   const agora = Date.now(), h = (agora - pet.ultimo) / 3600000;
   pet.ultimo = agora;
   pet.sede = Math.max(0, pet.sede - 10*h);
+  pet.comida = Math.max(0, (pet.comida||0) - 8*h);
   pet.feliz = Math.max(0, pet.feliz - (pet.sede < 40 ? 6 : 1)*h);
   guardarPet(); petRender();
   if(pet.sede < 30 && agora - ultFala > 300000){ ultFala = agora; falar(cen().icone + " " + cen().baixo + " " + pet.nome + " precisa que bebas um copo."); }
@@ -793,15 +914,17 @@ function abrirCenarios(){
        + '<span style="font-size:34px">' + c.icone + '</span><b>' + c.nome + '</b></button>';
   });
   document.getElementById("listaCenarios").innerHTML = h;
+  origemCenarios = document.getElementById("ecraJogo").classList.contains("ativa") ? "ecraJogo" : "ecraApp";
   document.getElementById("ecraApp").classList.remove("ativa");
+  document.getElementById("ecraJogo").classList.remove("ativa");
   document.getElementById("ecraRegisto").classList.remove("ativa");
   document.getElementById("ecraCenarios").classList.add("ativa");
 }
 function escolherCenario(id){
   pet.cenario = id; guardarPet();
   document.getElementById("ecraCenarios").classList.remove("ativa");
-  document.getElementById("ecraApp").classList.add("ativa");
-  setTimeout(()=>{ if(mapa) mapa.invalidateSize(); }, 200);
+  document.getElementById(origemCenarios).classList.add("ativa");
+  if(origemCenarios === "ecraApp") setTimeout(()=>{ if(mapa) mapa.invalidateSize(); }, 200);
   petRender();
   falar(cen().icone + " " + cen().nome + "!");
 }
