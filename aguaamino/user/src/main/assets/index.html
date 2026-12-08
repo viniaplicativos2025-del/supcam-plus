@@ -473,6 +473,7 @@ let distancias = JSON.parse(localStorage.getItem("aa_dist") || "{}"); /* { "2026
 let uid = null, mapa = null, linhaP = null;
 let kmTimer = null;
 let aGravar = false, trackId = null, pts = [], enviados = 0, ultimaPos = null;
+let gpsLigado = false, ultMovimento = 0, verificarParadoId = null, movAtivo = false;
 
 const frases = ["Já bebeste água hoje? 💧","Água fresquinha! 🥤","Os teus rins agradecem! 🫘",
 "Hidrata-te, campeão! 🏆","Um copinho agora? 😉","Gota-gota aprova! 🐣"];
@@ -768,7 +769,37 @@ function iniciarPercurso(){
     return;
   }
 
-  falar("Percurso a gravar! Anda a pé e eu sigo-te. 🚶");
+  falar("📳 À espera que comeces a andar (poupa bateria: GPS só liga com movimento)…");
+  ativarDeteçãoMovimento();
+}
+function ativarDeteçãoMovimento(){
+  if(movAtivo) return;
+  movAtivo = true;
+  const ligar = ()=>window.addEventListener("devicemotion", handleMotionAndar);
+  if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
+    DeviceMotionEvent.requestPermission().then(r=>{ if(r === "granted") ligar(); }).catch(()=>{});
+  } else if(window.DeviceMotionEvent){
+    ligar();
+  }
+  if(verificarParadoId) clearInterval(verificarParadoId);
+  verificarParadoId = setInterval(()=>{
+    if(gpsLigado && Date.now() - ultMovimento > 8000) desligarGPS();
+  }, 2000);
+}
+function handleMotionAndar(e){
+  if(!aGravar) return;
+  const a = e.accelerationIncludingGravity || e.acceleration;
+  if(!a) return;
+  const mag = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
+  if(Math.abs(mag - 9.8) > 1.8){
+    ultMovimento = Date.now();
+    if(!gpsLigado) ligarGPS();
+  }
+}
+function ligarGPS(){
+  if(gpsLigado || !aGravar) return;
+  gpsLigado = true;
+  falar("🚶 Movimento detetado — GPS ligado!");
   trackId = navigator.geolocation.watchPosition(p=>{
       if(!aGravar) return;
       const lat = p.coords.latitude, lon = p.coords.longitude;
@@ -782,6 +813,11 @@ function iniciarPercurso(){
     e => falar("GPS: " + e.message + " — liga a localização!"),
     {enableHighAccuracy:true, maximumAge:2000, timeout:15000}
   );
+}
+function desligarGPS(){
+  if(trackId){ navigator.geolocation.clearWatch(trackId); trackId = null; }
+  gpsLigado = false;
+  if(aGravar) falar("🔋 Sem movimento — GPS desligado para poupar bateria. Continuo a vigiar os sensores.");
 }
 function sincKmNativo(){
   try{
@@ -818,7 +854,10 @@ function pararPercurso(){
     if(kmTimer){ clearInterval(kmTimer); kmTimer = null; }
     sincKmNativo();
   }
-  if(trackId){ navigator.geolocation.clearWatch(trackId); trackId = null; }
+  desligarGPS();
+  window.removeEventListener("devicemotion", handleMotionAndar);
+  movAtivo = false;
+  if(verificarParadoId){ clearInterval(verificarParadoId); verificarParadoId = null; }
   enviarPontos();
   document.getElementById("btnStart").style.opacity = 1;
   rpc("agua_dist",{p_uid:uid,p_dia:hoje(),p_km:kmHoje()}).catch(()=>{});
