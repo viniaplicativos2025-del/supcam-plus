@@ -33,6 +33,12 @@ button.small{padding:8px 14px;font-size:13px;background:#607d8b}
 <div id="painel" style="display:none">
   <div id="listaWrap">
     <h2>👀 Utilizadores</h2>
+    <button class="small" onclick="toggleCodigo()">🔑 Alterar código</button>
+    <div id="boxCodigo" style="display:none">
+      <input id="novo1" type="password" placeholder="Novo código (mín. 8)"><br>
+      <input id="novo2" type="password" placeholder="Repetir novo código">
+      <button onclick="mudarCodigo()">Guardar</button>
+    </div>
     <div id="lista">A carregar…</div>
   </div>
   <div id="detalhe" style="display:none">
@@ -184,6 +190,20 @@ function desenhar(v){
   document.getElementById("rel").textContent = t;
 }
 
+function toggleCodigo(){
+  const b = document.getElementById("boxCodigo");
+  b.style.display = b.style.display === "none" ? "block" : "none";
+}
+function mudarCodigo(){
+  const a = document.getElementById("novo1").value, b = document.getElementById("novo2").value;
+  if(a.length < 8){ alert("Mínimo 8 caracteres."); return; }
+  if(a !== b){ alert("Os códigos não coincidem."); return; }
+  rpc("agua_master_mudar",{p_codigo:CODIGO,p_novo:a}).then(()=>{
+    CODIGO = a;
+    document.getElementById("novo1").value = ""; document.getElementById("novo2").value = "";
+    toggleCodigo(); alert("Código alterado.");
+  }).catch(e=>alert(e.message));
+}
 function voltar(){
   idAtual = null;
   document.getElementById("detalhe").style.display = "none";
