@@ -3,55 +3,145 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0288d1">
+<meta name="theme-color" content="#0d141f">
 <title>ÁguaAmino — User</title>
 <link rel="manifest" href="manifesto.json">
 <link rel="apple-touch-icon" href="icone.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
+:root{
+  --ink:#0d141f; --surface:#161f2c; --surface-2:#1f2a3a; --surface-3:#293548; --line:#2a3647;
+  --text:#eef3f8; --muted:#8fa0b5;
+  --brand:#2dd4bf; --brand-dark:#14938a;
+  --good:#34d399; --good-dark:#18835f;
+  --warn:#ff8a4c; --warn-dark:#c45a1f;
+  --danger:#ff6b6b; --danger-dark:#c73e3e;
+  --world-a:#0b1026; --world-b:#1b2550; --world-accent:#22d3ee;
+}
 *{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;margin:0;background:#e0f7fa;text-align:center}
-#app{max-width:520px;margin:auto;padding:10px 12px 40px}
-#mascote{font-size:76px;line-height:1;animation:b 2.2s infinite}
-@keyframes b{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-#fala{background:#fff;border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 2px 6px rgba(0,0,0,.15);min-height:22px}
-button{background:#0288d1;color:#fff;border:0;padding:13px 18px;border-radius:26px;font-size:16px;margin:5px 3px;cursor:pointer}
-button.alt{background:#43a047}button.warn{background:#ef6c00}
-button.small{padding:9px 14px;font-size:14px;background:#607d8b}
-input{padding:12px;margin:6px 0;width:100%;border-radius:12px;border:1px solid #b2ebf2;font-size:16px}
-#mapa{height:280px;border-radius:16px;margin:12px 0;background:#cfd8dc}
-.copo{display:inline-block;font-size:28px;margin:2px}
-section{display:none}section.ativa{display:block}
-h1{margin:6px 0;font-size:24px;color:#01579b}
-#relatorio{background:#fff;border-radius:16px;padding:12px;text-align:left;white-space:pre-wrap;font-size:14px}
-.stat{display:inline-block;background:#fff;border-radius:12px;padding:8px 12px;margin:3px;font-size:14px}
-#pet{position:relative;overflow:hidden;min-height:150px;padding-top:4px}
-#petChapeu{font-size:34px;height:36px;margin-bottom:-14px}
-#petNome{font-weight:bold;color:#01579b;margin:4px 0}
-.linha{font-size:13px;margin:3px 0}
-.barra{display:inline-block;width:110px;height:10px;background:#b3e5fc;border-radius:6px;vertical-align:middle;overflow:hidden}
-.barra i{display:block;height:100%;width:0;background:#29b6f6;transition:width .5s}
-#bFeliz{background:#ffb300}#bXp{background:#8e24aa}
-.gota{position:absolute;top:-30px;font-size:24px;animation:cai 1.8s linear forwards}
-@keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:.2}}
-button.bicho{background:#00acc1}
-#naveTitulo{font-weight:bold;color:#01579b;font-size:15px}
-#modulos{font-size:22px;letter-spacing:6px;margin:2px 0}
-#trips{font-size:34px;letter-spacing:8px;min-height:40px}
-#colecao{font-size:20px;min-height:26px;margin-top:4px}
-#alerta{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
-#alerta .caixa{background:#fff;border-radius:26px;padding:26px 20px;max-width:360px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
-#alerta .grande{font-size:32px;font-weight:bold;color:#01579b;line-height:1.15;margin-bottom:10px}
-#alerta .sub{font-size:17px;margin-bottom:12px;color:#37474f}
-select{padding:12px;width:100%;border-radius:12px;border:1px solid #b2ebf2;font-size:16px;margin:6px 0;background:#fff}
-label{display:block;text-align:left;font-size:14px;color:#37474f;margin-top:8px}
-button.cen{display:block;width:100%;background:#fff;color:#01579b;border-radius:18px;padding:14px;margin:9px 0;box-shadow:0 2px 6px rgba(0,0,0,.18);font-size:15px}
-button.cen.sel{border:3px solid #0288d1}
-#pet.poupanca{background:#37474f !important;border-radius:16px;color:#cfd8dc}
-#pet.poupanca #petNome,#pet.poupanca #naveTitulo{color:#eceff1}
+body{
+  margin:0; background:var(--ink);
+  background-image:radial-gradient(1100px 500px at 50% -10%, rgba(45,212,191,.12), transparent 60%);
+  color:var(--text); font-family:'Nunito',system-ui,sans-serif; -webkit-tap-highlight-color:transparent;
+}
+#app{max-width:480px;margin:0 auto;padding:18px 16px 48px}
+h1{font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;font-size:26px;margin:4px 0 14px;text-align:center}
+section{display:none}
+section.ativa{display:block;animation:entra .35s ease}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+input,select{
+  width:100%;padding:13px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;
+}
+input::placeholder{color:var(--muted);font-weight:600}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+label{display:block;text-align:left;font-size:13px;color:var(--muted);margin-top:10px;font-weight:700}
+
+button{
+  font-family:'Baloo 2',system-ui,sans-serif;font-weight:700;font-size:16px;color:#06231f;background:var(--brand);
+  border:0;border-radius:16px;padding:15px 18px;margin:6px 3px;width:100%;cursor:pointer;
+  box-shadow:0 4px 0 var(--brand-dark),0 8px 16px rgba(0,0,0,.35);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-dark),0 3px 8px rgba(0,0,0,.3)}
+button.alt{background:var(--good);color:#062019;box-shadow:0 4px 0 var(--good-dark),0 8px 16px rgba(0,0,0,.35)}
+button.warn{background:var(--danger);color:#2a0a0a;box-shadow:0 4px 0 var(--danger-dark),0 8px 16px rgba(0,0,0,.35)}
+button.small{
+  width:auto;background:var(--surface-2);color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;
+  font-size:13.5px;padding:11px 10px;box-shadow:0 3px 0 var(--surface-3),0 6px 12px rgba(0,0,0,.25);
+}
+button.small:active{box-shadow:0 1px 0 var(--surface-3)}
+.chips{display:flex;gap:8px;margin:10px 0}
+.chips>button{width:auto;flex:1 1 0;margin:0}
+button.bicho{background:var(--world-accent);color:#101418;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 16px rgba(0,0,0,.35)}
 button.pulsa{animation:pl 1s infinite}
-@keyframes pl{50%{transform:scale(1.08)}}
+@keyframes pl{50%{transform:scale(1.035)}}
+
+#fala{
+  position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:13px 16px;margin:14px 0 10px;min-height:22px;font-weight:700;font-size:14.5px;
+}
+#fala:not(:empty)::after{
+  content:"";position:absolute;left:28px;bottom:-8px;width:16px;height:16px;background:var(--surface);
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg);border-radius:0 0 4px 0;
+}
+#ecraRegisto #fala{text-align:center}
+#ecraRegisto #fala::after{display:none}
+
+#pet{
+  position:relative;overflow:hidden;border-radius:26px;padding:18px 14px 14px;
+  background:radial-gradient(160% 140% at 50% -20%,var(--world-a),var(--world-b));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.06),inset 0 -30px 50px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.45);
+}
+#pet.poupanca{background:linear-gradient(160deg,#10151c,#1b222c) !important}
+#naveTitulo{font-family:'Baloo 2';font-weight:700;font-size:14px;color:#fff;opacity:.9;text-align:center}
+#modulos{font-size:19px;letter-spacing:5px;margin:6px 0 0;text-align:center}
+#mascote{
+  font-size:72px;line-height:1;text-align:center;margin:4px auto 2px;width:104px;height:104px;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%);
+  animation:b 2.2s ease-in-out infinite;
+}
+@keyframes b{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+#trips{font-size:28px;letter-spacing:6px;min-height:34px;text-align:center}
+#petNome{font-family:'Baloo 2';font-weight:700;color:#fff;margin:6px 0 10px;text-align:center;font-size:15px}
+.linha{font-size:12.5px;margin:6px 0;color:#e7edf5;display:flex;align-items:center;gap:8px;font-weight:700}
+.barra{flex:1;height:9px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;border-radius:6px;transition:width .5s ease}
+#bSede{background:var(--world-accent)}
+#bFeliz{background:#ffb74d}
+#bXp{background:#c084fc}
+#petSerie{justify-content:center;color:#fff;opacity:.85;font-size:12px}
+#colecao{font-size:19px;min-height:24px;margin-top:8px;text-align:center;letter-spacing:2px}
+
+.gota{position:absolute;top:-30px;font-size:22px;animation:cai 1.8s linear forwards;pointer-events:none}
+@keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:0}}
+
+.stats{display:flex;gap:8px;margin:14px 0 6px;flex-wrap:wrap}
+.stat{
+  flex:1 1 auto;min-width:72px;background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;
+}
+.stat b{display:block;font-family:'Baloo 2';font-size:17px;color:var(--text);font-weight:700}
+#copos{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:8px 0}
+.copo{font-size:24px}
+
+#mapa{height:230px;border-radius:20px;margin:14px 0;border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+
+#relatorio{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;
+  white-space:pre-wrap;font-size:13px;color:#d7e1ec;line-height:1.6;
+  font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+
+#listaCenarios{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+button.cen{
+  width:auto;aspect-ratio:1/.72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:var(--surface);color:var(--text);border:2px solid var(--line);border-radius:20px;
+  box-shadow:0 4px 0 var(--surface-3),0 8px 16px rgba(0,0,0,.3);font-size:14px;font-family:'Baloo 2';font-weight:700;
+  margin:0;padding:14px 8px;
+}
+button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--surface-2)}
+
+.cfg-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+#cfgInfo{margin-top:8px;font-size:13.5px;color:var(--brand);font-weight:700}
+
+#alerta{position:fixed;inset:0;background:rgba(5,8,14,.78);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+#alerta .caixa{
+  background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;max-width:340px;
+  box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center;
+}
+#alerta .grande{font-family:'Baloo 2';font-size:24px;font-weight:700;line-height:1.2;margin-bottom:8px}
+#alerta .sub{font-size:14.5px;margin-bottom:16px;color:var(--muted);font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
 </style>
 </head>
 <body>
@@ -74,7 +164,7 @@ button.pulsa{animation:pl 1s infinite}
 
 <section id="ecraCfg">
   <h1>⚙️ Definições</h1>
-  <div style="background:#fff;border-radius:16px;padding:12px">
+  <div class="cfg-card">
     <label>Meta diária de água (ml)</label>
     <input id="cfgMeta" type="number" min="500" max="6000" step="100" oninput="infoCfg()">
     <label>Tamanho do teu copo (ml)</label>
@@ -100,22 +190,28 @@ button.pulsa{animation:pl 1s infinite}
   </div>
   <div id="fala"></div>
   <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
-  <button class="small" onclick="fazerFestas()">🤗 Fazer festas</button>
-  <button class="small" onclick="abrirCenarios()">🎮 Mudar de jogo</button>
-  <button class="small" onclick="abrirCfg()">⚙️ Definições</button><br>
-  <div>
-    <span class="stat">Hoje: <b id="numHoje">0</b> copos</span>
-    <span class="stat">💧 <b id="mlHoje">0</b>/<b id="mlMeta">2000</b> ml</span>
-    <span class="stat">Total: <b id="numTotal">0</b></span>
-    <span class="stat">🚶 <b id="kmHoje">0.00</b> km</span>
+  <div class="chips">
+    <button class="small" onclick="fazerFestas()">🤗 Festas</button>
+    <button class="small" onclick="abrirCenarios()">🎮 Jogo</button>
+    <button class="small" onclick="abrirCfg()">⚙️ Definições</button>
+  </div>
+  <div class="stats">
+    <span class="stat">Hoje<b id="numHoje">0</b></span>
+    <span class="stat">ml <b id="mlHoje">0</b>/<b id="mlMeta">2000</b></span>
+    <span class="stat">Total<b id="numTotal">0</b></span>
+    <span class="stat">km <b id="kmHoje">0.00</b></span>
   </div>
   <div id="copos"></div>
-  <button onclick="beberAgua()">💧 Bebi água!</button><br>
-  <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar percurso</button>
-  <button class="warn" onclick="pararPercurso()">⏹ Parar</button>
+  <button onclick="beberAgua()">💧 Bebi água!</button>
+  <div class="chips">
+    <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar</button>
+    <button class="warn" onclick="pararPercurso()">⏹ Parar</button>
+  </div>
   <div id="mapa"></div>
-  <button class="small" onclick="verRelatorio()">📊 Relatório</button>
-  <button class="small" onclick="sair()">🚪 Sair</button>
+  <div class="chips">
+    <button class="small" onclick="verRelatorio()">📊 Relatório</button>
+    <button class="small" onclick="sair()">🚪 Sair</button>
+  </div>
   <div id="relatorio"></div>
 </section>
 
@@ -399,7 +495,7 @@ function guardarCfg(){
 /* ====== CENÁRIOS DE JOGO (bichinho + tripulação) ====== */
 const CENARIOS = {
   nave: {nome:"Nave Aqua-1", icone:"🚀", desc:"És o Engenheiro de Água de uma nave espacial. Mantém o reservatório cheio!",
-    titulo:"🚀 Nave Aqua-1", rotulo:"🚀 Reservatório", bg:"#e0f7fa", dorme:"modo poupança 🌙",
+    titulo:"🚀 Nave Aqua-1", rotulo:"🚀 Reservatório", bgA:"#0b1026", bgB:"#1b2550", accent:"#22d3ee", dorme:"modo poupança 🌙",
     estagios:["🐣","🐥","🐤","🦆","🦢"],
     modulos:{2:["🌱","Estufa"],3:["🔬","Laboratório"],4:["🎵","Sala de música"],5:["🔭","Observatório"]},
     trips:[{e:"👽",nome:"Zuri",nivel:2,falas:["Hidrazul! 💙","Os meus tentáculos agradecem!","Mais um e faço café ☕"]},
@@ -407,7 +503,7 @@ const CENARIOS = {
     objetos:["🔭","🛰️","🪐","🧪","🎸","🍕","📻","🧸","🌌","🪩"],
     sobe:"Reservatório a subir!", baixo:"Reservatório baixo!", emerg:"⚡ Reabastecimento de emergência! +15 XP. A tripulação acordou!"},
   deserto: {nome:"Caravana do Deserto", icone:"🏜️", desc:"Atravessa o deserto com a tua caravana. O cantil é a vida!",
-    titulo:"🏜️ Caravana do Deserto", rotulo:"🧴 Cantil", bg:"#ffe0b2", dorme:"tempestade de areia 🌪️",
+    titulo:"🏜️ Caravana do Deserto", rotulo:"🧴 Cantil", bgA:"#2b1608", bgB:"#5c3414", accent:"#f5a623", dorme:"tempestade de areia 🌪️",
     estagios:["🦎","🐍","🐫","🐪","🦅"],
     modulos:{2:["🌴","Oásis"],3:["⛺","Acampamento"],4:["🏺","Mercado"],5:["🗿","Templo perdido"]},
     trips:[{e:"🧞",nome:"Sadiq",nivel:2,falas:["Um desejo? Mais água! ✨","Que frescura, viajante!","Isto vale ouro, amigo."]},
@@ -415,7 +511,7 @@ const CENARIOS = {
     objetos:["🏺","🪙","🗝️","📜","💎","🧭","🪔","🌵","🦴","🔱"],
     sobe:"Cantil a encher!", baixo:"Cantil quase vazio!", emerg:"⚡ Oásis encontrado! +15 XP. A caravana acordou!"},
   reino: {nome:"Reino de Aquária", icone:"🏰", desc:"A água é a tua mana. Mantém a magia viva no reino!",
-    titulo:"🏰 Reino de Aquária", rotulo:"🔮 Mana", bg:"#e1bee7", dorme:"feitiço adormecido 💤",
+    titulo:"🏰 Reino de Aquária", rotulo:"🔮 Mana", bgA:"#1a0e2e", bgB:"#3a1852", accent:"#c084fc", dorme:"feitiço adormecido 💤",
     estagios:["🥚","🐲","🐉","🦄","🧙"],
     modulos:{2:["🏰","Torre"],3:["📚","Biblioteca"],4:["⚗️","Alquimia"],5:["🔮","Torre das estrelas"]},
     trips:[{e:"🧚",nome:"Luma",nivel:2,falas:["Cintila! Mais mana! ✨","A magia agradece, mestre!","Plim! Que poção deliciosa."]},
@@ -423,7 +519,7 @@ const CENARIOS = {
     objetos:["🗡️","🛡️","📖","🔮","👑","🏹","🧪","🪄","💍","🕯️"],
     sobe:"Mana a subir!", baixo:"Mana quase a acabar!", emerg:"⚡ Feitiço de recarga! +15 XP. O reino acordou!"},
   estadio: {nome:"Estádio Aqua FC", icone:"⚽", desc:"Treina a equipa até à taça. Sem energia não há golos!",
-    titulo:"⚽ Estádio Aqua FC", rotulo:"⚡ Energia", bg:"#c8e6c9", dorme:"intervalo 😴",
+    titulo:"⚽ Estádio Aqua FC", rotulo:"⚡ Energia", bgA:"#07231a", bgB:"#124a2e", accent:"#4ade80", dorme:"intervalo 😴",
     estagios:["⚽","🧒","🏃","🦸","🏆"],
     modulos:{2:["🏋️","Ginásio"],3:["📋","Quadro tático"],4:["🏟️","Estádio"],5:["🏆","Sala de troféus"]},
     trips:[{e:"🧑‍🏫",nome:"Mister",nivel:2,falas:["Assim é que é, campeão! 📣","Hidratação é metade do jogo!","Golo! Quer dizer… copo!"]},
@@ -479,7 +575,9 @@ function petRender(){
   m.style.animationDuration = pet.sede < 30 ? "0.6s" : "2.2s";
   const pe = document.getElementById("pet");
   pe.classList.toggle("poupanca", pou);
-  pe.style.background = pou ? "" : c.bg; pe.style.borderRadius = "16px";
+  pe.style.setProperty("--world-a", c.bgA);
+  pe.style.setProperty("--world-b", c.bgB);
+  pe.style.setProperty("--world-accent", c.accent);
   document.getElementById("naveTitulo").textContent = pou ? c.titulo + " · " + c.dorme : c.titulo;
   document.getElementById("rotuloRes").textContent = c.rotulo;
   let mods = ""; for(const k in c.modulos) mods += n >= +k ? c.modulos[k][0] : "🔒";
@@ -591,8 +689,8 @@ function abrirCenarios(){
   let h = "";
   Object.keys(CENARIOS).forEach(id=>{
     const c = CENARIOS[id];
-    h += '<button class="cen' + (pet.cenario === id ? ' sel' : '') + '" onclick="escolherCenario(\'' + id + '\')">'
-       + '<span style="font-size:36px">' + c.icone + '</span> <b>' + c.nome + '</b></button>';
+    h += '<button class="cen' + (pet.cenario === id ? ' sel' : '') + '" style="--tile-accent:' + c.accent + '" onclick="escolherCenario(\'' + id + '\')">'
+       + '<span style="font-size:34px">' + c.icone + '</span><b>' + c.nome + '</b></button>';
   });
   document.getElementById("listaCenarios").innerHTML = h;
   document.getElementById("ecraApp").classList.remove("ativa");
