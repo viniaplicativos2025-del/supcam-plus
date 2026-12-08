@@ -153,6 +153,31 @@ button.pulsa{animation:pl 1s infinite}
 .ref-chip.feito{background:var(--good);color:#062019;border:1.5px solid var(--good-dark);box-shadow:0 2px 0 var(--good-dark)}
 #refeicoesResumo{text-align:center;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
 
+.wizard-dots{display:flex;gap:6px;justify-content:center;margin:2px 0 18px}
+.wizard-dots i{width:26px;height:6px;border-radius:4px;background:var(--line);transition:background .25s ease,width .25s ease;display:block}
+.wizard-dots i.feito{background:var(--brand)}
+.wizard-dots i.atual{background:var(--brand-dark);width:38px}
+.passo{display:none}
+.passo.ativo{display:block;animation:entra .3s ease}
+.titulo-passo{font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;font-size:19px;margin:2px 0 2px;text-align:center;color:var(--text)}
+.sub-passo{font-size:13.5px;color:var(--muted);font-weight:700;text-align:center;margin:0 0 16px}
+.opc-grid{display:grid;gap:10px;margin:8px 0 4px}
+.opc-grid.c2{grid-template-columns:1fr 1fr}
+.opc-grid.c3{grid-template-columns:1fr 1fr 1fr}
+.opc-card{
+  background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 6px 12px;margin:0;
+  display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:'Nunito',sans-serif;
+  font-weight:800;font-size:13px;color:var(--text);box-shadow:none;transition:transform .08s ease,border-color .15s ease,background .15s ease;
+}
+.opc-card span{font-size:32px;line-height:1}
+.opc-card:active{transform:scale(.96);box-shadow:none}
+.opc-card.sel{border-color:var(--brand-dark);background:#e3faf6}
+.linha-dupla{display:flex;gap:10px}
+.linha-dupla>div{flex:1}
+.linha-dupla label{margin-top:10px}
+.wizard-nav{display:flex;gap:8px;margin-top:10px}
+.wizard-nav>button{margin:0}
+
 .gota{position:absolute;top:-30px;font-size:22px;animation:cai 1.8s linear forwards;pointer-events:none}
 @keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:0}}
 
@@ -204,11 +229,48 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
 <section id="ecraRegisto" class="ativa">
   <div id="mascoteRegisto" style="width:96px;height:90px;margin:4px auto 6px"></div>
   <h1>ÁguaAmino</h1>
-  <div id="fala">Olá! Sou o Gota-gota. Diz-me quem és e vamos beber água! 💧</div>
-  <input id="nome" placeholder="O teu nome" autocomplete="name">
-  <input id="email" type="email" placeholder="O teu email" autocomplete="email">
-  <input id="nomeBicho" placeholder="Nome do teu bichinho (ex: Gota-gota)" maxlength="20">
-  <button onclick="registar()">Começar 🚀</button>
+  <div class="wizard-dots" id="wizDots"><i class="atual"></i><i></i><i></i></div>
+
+  <div class="passo ativo" id="passo1">
+    <div id="fala">Olá! Sou o Gota-gota. Diz-me quem és e vamos beber água! 💧</div>
+    <input id="nome" placeholder="O teu nome" autocomplete="name">
+    <input id="email" type="email" placeholder="O teu email" autocomplete="email">
+    <div class="wizard-nav"><button onclick="irPasso(2)">Seguinte ➜</button></div>
+  </div>
+
+  <div class="passo" id="passo2">
+    <div class="titulo-passo">O teu perfil</div>
+    <div class="sub-passo">Para calcular o teu IMC e personalizar a app</div>
+    <div class="opc-grid c2" id="sexoGrid">
+      <button type="button" class="opc-card" data-v="m" onclick="escolherSexo('m')"><span>🙋‍♂️</span>Homem</button>
+      <button type="button" class="opc-card" data-v="f" onclick="escolherSexo('f')"><span>🙋‍♀️</span>Mulher</button>
+    </div>
+    <div class="linha-dupla">
+      <div><label>Idade</label><input id="regIdade" type="number" inputmode="numeric" min="5" max="120" placeholder="anos"></div>
+      <div><label>Altura</label><input id="regAltura" type="number" inputmode="numeric" min="80" max="250" placeholder="cm"></div>
+    </div>
+    <label>Peso</label>
+    <input id="regPeso" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="kg">
+    <div class="wizard-nav">
+      <button class="small" onclick="irPasso(1)">⬅ Voltar</button>
+      <button onclick="irPasso(3)">Seguinte ➜</button>
+    </div>
+  </div>
+
+  <div class="passo" id="passo3">
+    <div class="titulo-passo">O teu animal de estimação</div>
+    <div class="sub-passo">Cresce contigo a cada copo de água</div>
+    <div class="opc-grid c3" id="petTipoGrid">
+      <button type="button" class="opc-card" data-v="cao" onclick="escolherTipoPet('cao')"><span>🐶</span>Cão</button>
+      <button type="button" class="opc-card" data-v="gato" onclick="escolherTipoPet('gato')"><span>🐱</span>Gato</button>
+      <button type="button" class="opc-card" data-v="outro" onclick="escolherTipoPet('outro')"><span>🐰</span>Outro</button>
+    </div>
+    <input id="nomeBicho" placeholder="Nome do teu bichinho (ex: Gota-gota)" maxlength="20">
+    <div class="wizard-nav">
+      <button class="small" onclick="irPasso(2)">⬅ Voltar</button>
+      <button onclick="registar()">Começar 🚀</button>
+    </div>
+  </div>
 </section>
 
 <section id="ecraCenarios">
@@ -315,6 +377,7 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
     <span class="stat">km <b id="kmHoje">0.00</b></span>
     <span class="stat">Passos<b id="passosHoje">0</b></span>
     <span class="stat">Passos totais<b id="passosTotal">0</b></span>
+    <span class="stat">IMC<b id="imcVal">—</b></span>
   </div>
   <div id="copos"></div>
   <button onclick="beberAgua()">💧 Bebi água!</button>
@@ -446,13 +509,62 @@ function somarDistancia(lat,lon){
   ultimaPos = [lat, lon];
 }
 
-/* ====== REGISTO ====== */
+/* ====== REGISTO (assistente em 3 passos) ====== */
+let passoRegisto = 1, selSexo = null, selPet = null;
+function irPasso(n){
+  if(n === 2 && passoRegisto === 1){
+    const nome = document.getElementById("nome").value.trim();
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    if(nome.length < 2 || !email.includes("@") || !email.includes(".")){ alert("Preenche nome e email válidos!"); return; }
+  }
+  if(n === 3 && passoRegisto === 2){
+    if(!selSexo){ alert("Escolhe o teu sexo."); return; }
+    const idade = +document.getElementById("regIdade").value, altura = +document.getElementById("regAltura").value, peso = +document.getElementById("regPeso").value;
+    if(!(idade >= 5 && idade <= 120) || !(altura >= 80 && altura <= 250) || !(peso >= 20 && peso <= 300)){
+      alert("Preenche idade, altura e peso válidos."); return;
+    }
+  }
+  document.getElementById("passo" + passoRegisto).classList.remove("ativo");
+  document.getElementById("passo" + n).classList.add("ativo");
+  passoRegisto = n;
+  document.querySelectorAll("#wizDots i").forEach((d,i)=>{
+    d.classList.toggle("feito", i < n-1);
+    d.classList.toggle("atual", i === n-1);
+  });
+}
+function escolherSexo(v){
+  selSexo = v;
+  document.querySelectorAll("#sexoGrid .opc-card").forEach(b=>b.classList.toggle("sel", b.dataset.v === v));
+}
+function escolherTipoPet(v){
+  selPet = v;
+  document.querySelectorAll("#petTipoGrid .opc-card").forEach(b=>b.classList.toggle("sel", b.dataset.v === v));
+}
+function imc(peso, alturaCm){ return peso / Math.pow(alturaCm/100, 2); }
+function classeImc(v){
+  if(v < 18.5) return "Abaixo do peso";
+  if(v < 25) return "Peso normal";
+  if(v < 30) return "Excesso de peso";
+  return "Obesidade";
+}
 function registar(){
   const n = document.getElementById("nome").value.trim();
   const e = document.getElementById("email").value.trim().toLowerCase();
-  if(n.length < 2 || !e.includes("@") || !e.includes(".")){ alert("Preenche nome e email válidos!"); return; }
+  if(n.length < 2 || !e.includes("@") || !e.includes(".")){ alert("Preenche nome e email válidos!"); irPasso(1); return; }
+  if(!selSexo){ alert("Escolhe o teu sexo."); irPasso(2); return; }
+  const idade = +document.getElementById("regIdade").value, altura = +document.getElementById("regAltura").value, peso = +document.getElementById("regPeso").value;
+  if(!(idade >= 5 && idade <= 120) || !(altura >= 80 && altura <= 250) || !(peso >= 20 && peso <= 300)){
+    alert("Preenche idade, altura e peso válidos."); irPasso(2); return;
+  }
+  if(!selPet){ alert("Escolhe o teu animal de estimação."); return; }
+  const nomeBicho = document.getElementById("nomeBicho").value.trim();
+  if(!nomeBicho){ alert("Dá um nome ao teu animal de estimação."); return; }
   u = {nome:n, email:e}; uid = chaveEmail(e);
-  petInit(document.getElementById("nomeBicho").value.trim());
+  cfg.sexo = selSexo; cfg.idade = idade; cfg.altura = altura; cfg.peso = peso;
+  cfg.avatar = selSexo === "f" ? "m1" : "h1"; cfg.pet = selPet;
+  if(cfg.pesoInicio == null) cfg.pesoInicio = peso;
+  localStorage.setItem("aa_cfg", JSON.stringify(cfg));
+  petInit(nomeBicho);
   localStorage.setItem("aa_user", JSON.stringify(u));
   rpc("agua_registar",{p_nome:n,p_email:e}).catch(err => alert("Sem ligação ao servidor: " + err.message));
   mostrarApp();
@@ -609,6 +721,8 @@ function atualizarUI(){
   document.getElementById("kmHoje").textContent = kmHoje().toFixed(2);
   document.getElementById("passosHoje").textContent = passosHoje();
   document.getElementById("passosTotal").textContent = passosTotal();
+  const imcEl = document.getElementById("imcVal");
+  if(imcEl) imcEl.textContent = (cfg.altura && cfg.peso) ? imc(cfg.peso, cfg.altura).toFixed(1) : "—";
   let h = ""; const n = Math.max(copoMeta(), coposHoje());
   for(let i=0;i<n;i++) h += `<span class="copo">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
   document.getElementById("copos").innerHTML = h;
@@ -730,6 +844,10 @@ function verRelatorio(){
   if(ks.length) txt += "\n🏆 Melhor dia (copos): " + Math.max(...ks.map(d=>dias[d]));
   const ult = [...registos].reverse().find(r=>r.lat!=null);
   txt += "\n📍 Último local: " + (ult ? ult.lat.toFixed(5)+", "+ult.lon.toFixed(5) : "—");
+  if(cfg.altura && cfg.peso){
+    const v = imc(cfg.peso, cfg.altura);
+    txt += "\n⚖️ IMC: " + v.toFixed(1) + " (" + classeImc(v) + ")";
+  }
   document.getElementById("relatorio").textContent = txt;
 }
 
@@ -774,7 +892,14 @@ const PET_SVG = {
      + '<circle cx="115" cy="177" r="1.6" fill="#20242a"/><circle cx="124" cy="177" r="1.6" fill="#20242a"/>'
      + '<path d="M118,183 L121,181 L124,183" stroke="#20242a" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
      + '<path d="M158,198 Q170,192 165,176 Q163,170 157,172" stroke="#9aa0a8" stroke-width="5" fill="none" stroke-linecap="round"/>'
-     + '<rect x="128" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/><rect x="146" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/>'
+     + '<rect x="128" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/><rect x="146" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/>',
+  outro: '<ellipse cx="138" cy="197" rx="21" ry="14" fill="#e8e3da"/><circle cx="119" cy="177" r="13" fill="#e8e3da"/>'
+     + '<ellipse cx="111" cy="158" rx="4" ry="16" fill="#e8e3da" transform="rotate(-12 111 158)"/>'
+     + '<ellipse cx="127" cy="157" rx="4" ry="16" fill="#e8e3da" transform="rotate(10 127 157)"/>'
+     + '<circle cx="114" cy="178" r="1.6" fill="#2b2622"/><circle cx="123" cy="178" r="1.6" fill="#2b2622"/>'
+     + '<ellipse cx="118.5" cy="184" rx="2.4" ry="1.8" fill="#d98c8c"/>'
+     + '<circle cx="160" cy="194" r="7" fill="#e8e3da"/>'
+     + '<rect x="128" y="205" width="6" height="11" rx="3" fill="#e8e3da"/><rect x="146" y="205" width="6" height="11" rx="3" fill="#e8e3da"/>'
 };
 function renderAvatarGrid(){
   let h = "";
@@ -783,7 +908,7 @@ function renderAvatarGrid(){
 }
 function escolherAvatar(id){ cfg.avatar = id; renderAvatarGrid(); corpoRender(); }
 function renderPetGrid(){
-  const opcoes = [["nenhum","Nenhum","🚫"],["cao","Cão","🐶"],["gato","Gato","🐱"]];
+  const opcoes = [["nenhum","Nenhum","🚫"],["cao","Cão","🐶"],["gato","Gato","🐱"],["outro","Outro","🐰"]];
   let h = "";
   opcoes.forEach(([id,nome,emoji])=>{ h += '<button class="ref-chip' + (cfg.pet===id?' feito':'') + '" onclick="escolherPet(\'' + id + '\')">' + emoji + ' ' + nome + '</button>'; });
   document.getElementById("petGrid").innerHTML = h;
@@ -839,8 +964,8 @@ function guardarCfg(){
   const m = +document.getElementById("cfgMeta").value, c = +document.getElementById("cfgMl").value;
   if(!(m >= 500 && m <= 6000)){ alert("Meta entre 500 e 6000 ml."); return; }
   const pi = document.getElementById("cfgPesoInicio").value, pf = document.getElementById("cfgPesoFim").value;
-  cfg = {meta: Math.round(m), ml: c, avatar: cfg.avatar, pet: cfg.pet,
-    refeicoesHoras: cfg.refeicoesHoras.slice(), pesoInicio: pi ? +pi : null, pesoFim: pf ? +pf : null};
+  cfg = Object.assign({}, cfg, {meta: Math.round(m), ml: c,
+    refeicoesHoras: cfg.refeicoesHoras.slice(), pesoInicio: pi ? +pi : null, pesoFim: pf ? +pf : null});
   localStorage.setItem("aa_cfg", JSON.stringify(cfg));
   if(temLembretesNativos()){
     const on = document.getElementById("cfgLembreteOn").checked;
