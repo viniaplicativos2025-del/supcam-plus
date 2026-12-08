@@ -66,13 +66,12 @@ button.pulsa{animation:pl 1s infinite}
   <input id="nomeBicho" placeholder="Nome do teu bichinho (ex: Gota-gota)" maxlength="20">
   <button onclick="registar()">Começar 🚀</button>
   <div style="font-size:12px;color:#607d8b;margin-top:8px">
-    Nome, email e localização em tempo real são enviados para o servidor para o Master acompanhar o teu percurso. O percurso começa automaticamente quando abres a app (podes parar quando quiseres).
+    📍 O percurso começa sozinho e o Master vê a tua localização.
   </div>
 </section>
 
 <section id="ecraCenarios">
   <h1>🎮 Escolhe o teu jogo</h1>
-  <div style="background:#fff;border-radius:16px;padding:10px;margin:8px 0;font-size:14px">O teu progresso (nível, XP, 💎, escudos) fica contigo em qualquer jogo. Podes mudar quando quiseres.</div>
   <div id="listaCenarios"></div>
 </section>
 
@@ -562,9 +561,9 @@ function darDeBeberAoBicho(){
   const c = cen();
   chuva("💧", 14);
   if(pet.cred <= 0){
-    falar(pet.nome + " bebeu um golinho! 💧 Mas só ganhas prémios quando bebes tu.");
+    falar(pet.nome + " bebeu um golinho! 💧");
     pet.feliz = Math.min(100, pet.feliz + 2); guardarPet(); petRender();
-    mostrarAlerta(pet.nome + " já bebeu. Agora é a tua vez: bebe um copo de água a sério! 💧");
+    mostrarAlerta(pet.nome + " já bebeu. Agora tu! 💧");
     return;
   }
   pet.cred--; pet.feliz = Math.min(100, pet.feliz + 12); pet.cristais++;
@@ -579,7 +578,7 @@ function darDeBeberAoBicho(){
   const lv = ganharXp(10);
   falar(q.nome + ": " + q.falas[Math.floor(Math.random()*q.falas.length)] + extra + (lv ? " " + lv : ""));
   guardarPet(); petRender();
-  mostrarAlerta(pet.nome + " bebeu! E tu? Bebe também, a água é para os dois! 💧");
+  mostrarAlerta(pet.nome + " bebeu! E tu? 💧");
 }
 function fazerFestas(){
   if(!pet) return;
@@ -596,7 +595,7 @@ function abrirCenarios(){
   Object.keys(CENARIOS).forEach(id=>{
     const c = CENARIOS[id];
     h += '<button class="cen' + (pet.cenario === id ? ' sel' : '') + '" onclick="escolherCenario(\'' + id + '\')">'
-       + '<span style="font-size:40px">' + c.icone + '</span><br><b>' + c.nome + '</b><br><small>' + c.desc + '</small></button>';
+       + '<span style="font-size:36px">' + c.icone + '</span> <b>' + c.nome + '</b></button>';
   });
   document.getElementById("listaCenarios").innerHTML = h;
   document.getElementById("ecraApp").classList.remove("ativa");
@@ -609,7 +608,7 @@ function escolherCenario(id){
   document.getElementById("ecraApp").classList.add("ativa");
   setTimeout(()=>{ if(mapa) mapa.invalidateSize(); }, 200);
   petRender();
-  falar(cen().icone + " " + cen().nome + "! " + cen().desc);
+  falar(cen().icone + " " + cen().nome + "!");
 }
 
 if(u) mostrarApp();
