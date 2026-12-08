@@ -2,6 +2,8 @@ package pt.aguaamino.master
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
 import android.webkit.JsResult
 import android.webkit.WebChromeClient
@@ -24,6 +26,13 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(r.url)
+
+            // links externos (Maps, Waze) abrem fora da app
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (r.url.host == "appassets.androidplatform.net") return false
+                try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (e: ActivityNotFoundException) {}
+                return true
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(v: WebView, url: String, msg: String, res: JsResult): Boolean {

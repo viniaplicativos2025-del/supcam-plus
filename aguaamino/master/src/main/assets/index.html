@@ -27,6 +27,7 @@ button.small{padding:8px 14px;font-size:13px;background:#607d8b}
 <div id="login">
   <h2>🔐 ÁguaAmino Master</h2>
   <input id="pin" type="password" placeholder="Código de acesso">
+  <button class="small" onclick="verPass(this,'pin')">👁 Ver</button><br>
   <button onclick="entrar()">Entrar</button>
 </div>
 
@@ -37,12 +38,15 @@ button.small{padding:8px 14px;font-size:13px;background:#607d8b}
     <div id="boxCodigo" style="display:none">
       <input id="novo1" type="password" placeholder="Novo código (mín. 8)"><br>
       <input id="novo2" type="password" placeholder="Repetir novo código">
+      <br>
+      <button class="small" onclick="verPass(this,'novo1','novo2')">👁 Ver</button>
       <button onclick="mudarCodigo()">Guardar</button>
     </div>
     <div id="lista">A carregar…</div>
   </div>
   <div id="detalhe" style="display:none">
-    <button class="small" onclick="voltar()">⟵ Voltar à lista</button>
+    <button class="small" onclick="voltar()">➖ Minimizar</button>
+    <button class="small" style="background:#d32f2f" onclick="apagar()">🗑 Apagar utilizador</button>
     <h3 id="titulo"></h3>
     <div id="resumo"></div>
     <div id="mapa"></div>
@@ -79,6 +83,25 @@ function haversine(lat1,lon1,lat2,lon2){
   const dLat=rad(lat2-lat1), dLon=rad(lon2-lon1);
   const a=Math.sin(dLat/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(a));
+}
+
+function verPass(btn, ...ids){
+  const ver = document.getElementById(ids[0]).type === "password";
+  ids.forEach(i=>document.getElementById(i).type = ver ? "text" : "password");
+  btn.textContent = ver ? "🙈 Ocultar" : "👁 Ver";
+}
+function navegar(texto, lat, lon){
+  const d = Number(lat) + "," + Number(lon);
+  return escapeHtml(texto) + '<br><a href="https://www.google.com/maps/dir/?api=1&destination=' + d + '">🗺 Maps</a>'
+    + ' &nbsp; <a href="https://waze.com/ul?ll=' + d + '&navigate=yes">🚗 Waze</a>';
+}
+function apagar(){
+  const id = idAtual;
+  if(!id || !confirm("Apagar este utilizador e todos os registos? Não dá para anular.")) return;
+  rpc("agua_master_apagar",{p_codigo:CODIGO,p_id:id}).then(()=>{
+    voltar();
+    return rpc("agua_master_lista",{p_codigo:CODIGO}).then(desenharLista);
+  }).catch(e=>alert(e.message));
 }
 
 function entrar(){
@@ -124,6 +147,8 @@ function abrir(id){
 }
 
 function desenhar(v){
+  /* não redesenhar com um pin aberto, senão o menu fecha ao fim de 5 s */
+  if(mapa._popup && mapa.hasLayer(mapa._popup)) return;
   if(!grupo) grupo = L.featureGroup().addTo(mapa);
   grupo.clearLayers();
   marcadorAoVivo = null;
@@ -133,7 +158,7 @@ function desenhar(v){
   const pontos = [];
   regs.forEach(r=>{
     if(r.lat != null && r.lon != null){
-      L.marker([r.lat, r.lon]).addTo(grupo).bindPopup("💧 " + (r.hora||"") + " " + (r.data||""));
+      L.marker([r.lat, r.lon]).addTo(grupo).bindPopup(navegar("💧 " + (r.hora||"") + " " + (r.data||""), r.lat, r.lon));
       pontos.push([r.lat, r.lon]);
     }
   });
@@ -158,7 +183,7 @@ function desenhar(v){
     const ult = perc[perc.length-1];
     marcadorAoVivo = L.circleMarker([ult.lat, ult.lon], {
       radius:9, color:"#d32f2f", fillColor:"#ff5252", fillOpacity:1
-    }).addTo(grupo).bindPopup("📍 posição atual");
+    }).addTo(grupo).bindPopup(navegar("📍 posição atual", ult.lat, ult.lon));
   }
 
   if(pontos.length) mapa.fitBounds(L.latLngBounds(pontos).pad(0.2));
@@ -205,6 +230,7 @@ function mudarCodigo(){
   }).catch(e=>alert(e.message));
 }
 function voltar(){
+  if(mapa) mapa.closePopup();
   idAtual = null;
   document.getElementById("detalhe").style.display = "none";
   document.getElementById("listaWrap").style.display = "block";
