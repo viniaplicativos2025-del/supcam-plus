@@ -169,7 +169,16 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--sur
     <input id="cfgMeta" type="number" min="500" max="6000" step="100" oninput="infoCfg()">
     <label>Tamanho do teu copo (ml)</label>
     <select id="cfgMl" onchange="infoCfg()"></select>
-    <div id="cfgInfo" style="margin-top:8px;font-size:14px;color:#01579b"></div>
+    <div id="cfgInfo"></div>
+  </div>
+  <div class="cfg-card" style="margin-top:10px" id="boxLembretes">
+    <label style="margin-top:0"><input type="checkbox" id="cfgLembreteOn" style="width:auto;display:inline-block;vertical-align:middle"> Lembretes para beber água</label>
+    <select id="cfgIntervalo">
+      <option value="30">A cada 30 min</option>
+      <option value="60">A cada 1 hora</option>
+      <option value="90">A cada 1h30</option>
+      <option value="120">A cada 2 horas</option>
+    </select>
   </div>
   <button onclick="guardarCfg()">Guardar</button>
   <button class="small" onclick="fecharCfg()">Voltar</button>
@@ -470,11 +479,20 @@ function infoCfg(){
   const m = +document.getElementById("cfgMeta").value, c = +document.getElementById("cfgMl").value;
   document.getElementById("cfgInfo").textContent = (m > 0 && c > 0) ? "= " + Math.ceil(m/c) + " copos de " + c + " ml por dia (" + (m/1000).toFixed(1) + " L)" : "";
 }
+function temLembretesNativos(){ return window.Android && typeof Android.getLembretes === "function"; }
 function abrirCfg(){
   const sel = document.getElementById("cfgMl");
   sel.innerHTML = [100,150,200,250,300,330,400,500].map(v=>'<option value="'+v+'"'+(v===cfg.ml?' selected':'')+'>'+v+' ml</option>').join("");
   document.getElementById("cfgMeta").value = cfg.meta;
   infoCfg();
+  document.getElementById("boxLembretes").style.display = temLembretesNativos() ? "block" : "none";
+  if(temLembretesNativos()){
+    try{
+      const l = JSON.parse(Android.getLembretes());
+      document.getElementById("cfgLembreteOn").checked = l.on;
+      document.getElementById("cfgIntervalo").value = l.intervalo;
+    }catch(e){}
+  }
   document.getElementById("ecraApp").classList.remove("ativa");
   document.getElementById("ecraCfg").classList.add("ativa");
 }
@@ -488,6 +506,11 @@ function guardarCfg(){
   if(!(m >= 500 && m <= 6000)){ alert("Meta entre 500 e 6000 ml."); return; }
   cfg = {meta: Math.round(m), ml: c};
   localStorage.setItem("aa_cfg", JSON.stringify(cfg));
+  if(temLembretesNativos()){
+    const on = document.getElementById("cfgLembreteOn").checked;
+    const iv = +document.getElementById("cfgIntervalo").value;
+    Android.setLembretes(on, 8, 22, iv);
+  }
   atualizarUI(); fecharCfg();
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
 }

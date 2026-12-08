@@ -56,6 +56,7 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        ReminderReceiver.agendar(this)
     }
 
     private fun hasLoc() = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -88,6 +89,21 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getKm(dia: String): Double =
             getSharedPreferences("aa", MODE_PRIVATE).getFloat("km_$dia", 0f).toDouble()
         @JavascriptInterface fun isTracking(): Boolean = TrackService.running
+        @JavascriptInterface fun getLembretes(): String {
+            val p = getSharedPreferences("aa", MODE_PRIVATE)
+            return org.json.JSONObject()
+                .put("on", p.getBoolean("lembreteOn", true))
+                .put("inicio", p.getInt("lembreteInicio", 8))
+                .put("fim", p.getInt("lembreteFim", 22))
+                .put("intervalo", p.getInt("lembreteIntervalo", 60))
+                .toString()
+        }
+        @JavascriptInterface fun setLembretes(on: Boolean, inicio: Int, fim: Int, intervaloMin: Int) {
+            getSharedPreferences("aa", MODE_PRIVATE).edit()
+                .putBoolean("lembreteOn", on).putInt("lembreteInicio", inicio)
+                .putInt("lembreteFim", fim).putInt("lembreteIntervalo", intervaloMin).apply()
+            runOnUiThread { ReminderReceiver.agendar(this@MainActivity) }
+        }
     }
 
     @Deprecated("Deprecated in Java")
