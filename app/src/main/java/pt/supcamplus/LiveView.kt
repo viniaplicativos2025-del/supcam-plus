@@ -638,7 +638,7 @@ class LiveView(
             } catch (_: Exception) {
                 null
             }
-            val txt = "##### ultima falha da app\n" + (crash ?: "(nenhuma)") + "\n\n##### passos recentes\n" + Trace.tail(120) + "\n\n" + api.diagnostics()
+            val txt = "##### ultima falha da app\n" + (crash ?: "(nenhuma)") + "\n\n##### passos recentes\n" + Trace.tail(260) + "\n\n" + api.diagnostics()
             try {
                 val cv = ContentValues()
                 val name = "supcamplus_diag_${System.currentTimeMillis()}.txt"

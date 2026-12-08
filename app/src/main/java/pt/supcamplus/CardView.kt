@@ -94,10 +94,63 @@ class CardView(
         preview.visibility = View.GONE
     }
 
+    // Tenta descarregar DCF.db (base de dados de média da câmara) e lê os nomes dos ficheiros.
+    private fun probeDb(seen: HashSet<String>): List<Item> {
+        val out = ArrayList<Item>()
+        for (u in listOf("/DCF.db", "/tmp/DCF.db", "/mnt/DCF.db", "/mnt/mmc/DCF.db", "/mnt/sd/DCF.db")) {
+            try {
+                val c = URL("http://${api.ip}$u").openConnection() as HttpURLConnection
+                c.connectTimeout = 4000
+                c.readTimeout = 8000
+                val code = c.responseCode
+                if (code !in 200..299) {
+                    Trace.log("DB $u -> $code")
+                    c.disconnect()
+                    continue
+                }
+                val f = File(act.cacheDir, "DCF.db")
+                c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                c.disconnect()
+                val head = f.inputStream().use { i -> ByteArray(15).also { i.read(it) } }.toString(Charsets.ISO_8859_1)
+                Trace.log("DB $u -> $code ${f.length()} bytes, cabeçalho '$head'")
+                if (!head.startsWith("SQLite format")) continue
+                val db = android.database.sqlite.SQLiteDatabase.openDatabase(f.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
+                db.use { d ->
+                    val tabs = ArrayList<String>()
+                    d.rawQuery("select name from sqlite_master where type='table'", null).use { c2 -> while (c2.moveToNext()) tabs.add(c2.getString(0)) }
+                    Trace.log("DB tabelas: $tabs")
+                    for (t in tabs) {
+                        val cols = ArrayList<String>()
+                        d.rawQuery("pragma table_info($t)", null).use { c2 -> while (c2.moveToNext()) cols.add(c2.getString(1)) }
+                        Trace.log("DB $t colunas: $cols")
+                        val nameCol = cols.firstOrNull { it.equals("fileName", true) } ?: continue
+                        val sizeCol = cols.firstOrNull { it.equals("size", true) }
+                        val q = "select $nameCol" + (if (sizeCol != null) ", $sizeCol" else "") + " from $t limit 300"
+                        d.rawQuery(q, null).use { c2 ->
+                            while (c2.moveToNext()) {
+                                val n = c2.getString(0) ?: continue
+                                val sz = if (sizeCol != null) c2.getLong(1) else 0L
+                                if (out.size < 3) Trace.log("DB linha: $n $sz")
+                                if (seen.add(n)) out.add(Item(n, sz))
+                            }
+                        }
+                    }
+                }
+                if (out.isNotEmpty()) return out
+            } catch (e: Throwable) {
+                Trace.log("DB $u erro ${e.javaClass.simpleName} ${e.message}")
+            }
+        }
+        return out
+    }
+
     private fun candidates(f: Item): List<String> {
         val short = f.name.substringAfterLast('/')
         val path = if (f.name.startsWith("/")) f.name else "/${f.name}"
-        return listOf(path, "/SD$path", "/mmc$path", "/sd$path", "/DCIM/$short", "/DCIM/Movie/$short")
+        return listOf(
+            path, "/SD$path", "/mmc$path", "/sd$path", "/DCIM/$short", "/DCIM/Movie/$short",
+            "/DCIM/Normal/$short", "/DCIM/Photo/$short", "/mnt/mmc/DCIM/$short", "/mnt/mmc$path"
+        )
     }
 
     // Descobre qual endereço a câmara serve (pede só o 1.º byte).
@@ -190,6 +243,21 @@ class CardView(
                     return items.size - n0
                 }
                 listAll("sem comando")
+                // A SupCam Pro original também usa &backward= e um ficheiro DCF.db com a lista de média.
+                if (items.isEmpty()) for (bw in listOf(1, 0)) for (prop in listOf("Normal", "Event", "Parking", "Photo")) {
+                    val r = api.httpGet(
+                        "http://${api.ip}/cgi-bin/Config.cgi?action=dir&property=$prop&format=all&from=0&count=100&backward=$bw"
+                    )
+                    Trace.log("[bw$bw] dir $prop -> " + (r ?: "sem resposta").replace(Regex("\\s+"), " ").take(120))
+                    if (r != null) for (m in Regex("<file>(.*?)</file>", RegexOption.DOT_MATCHES_ALL).findAll(r)) {
+                        val n = Regex("<name>\\s*(.*?)\\s*</name>", RegexOption.DOT_MATCHES_ALL).find(m.groupValues[1])?.groupValues?.get(1) ?: continue
+                        if (seen.add(n)) items.add(Item(n, 0L))
+                    }
+                }
+                if (items.isEmpty()) items.addAll(probeDb(seen))
+                for (q in listOf("Camera.Capture.*", "Camera.Menu.SD0", "Camera.Menu.SD_space")) {
+                    Trace.log("get $q -> " + (api.cgiRaw("get", q) ?: "sem resposta").replace('\n', ' ').take(120))
+                }
                 // A câmara só devolve o cartão em modo de reprodução; o comando exato não é conhecido, por isso testa variantes.
                 val variants = listOf(
                     "Playback" to "enter", "Playback" to "1", "Playback" to "on",

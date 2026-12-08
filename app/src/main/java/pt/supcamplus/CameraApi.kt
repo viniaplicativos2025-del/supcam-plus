@@ -149,7 +149,7 @@ class CameraApi(val ip: String = "192.168.1.1") {
         fun sec(t: String, v: String?) {
             sb.append("##### ").append(t).append('\n').append(v ?: "(sem resposta)").append("\n\n")
         }
-        for (p in listOf("Camera.Preview.*", "Camera.Menu.*", "Camera.Menu.UIMode", "Camera.Menu.CardInfo.*")) {
+        for (p in listOf("Camera.Preview.*", "Camera.Menu.*", "Camera.Menu.UIMode", "Camera.Menu.CardInfo.*", "Camera.Capture.*", "Camera.Menu.SD0", "Camera.Menu.SD_space")) {
             sec("get $p", httpGet("$base/cgi-bin/Config.cgi?action=get&property=$p"))
         }
         // Sondas de listagem de ficheiros do cartão (formato desconhecido; só para ver o que a câmara responde).
