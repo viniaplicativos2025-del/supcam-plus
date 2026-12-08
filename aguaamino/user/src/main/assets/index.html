@@ -36,6 +36,12 @@ h1{margin:6px 0;font-size:24px;color:#01579b}
 .gota{position:absolute;top:-30px;font-size:24px;animation:cai 1.8s linear forwards}
 @keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:.2}}
 button.bicho{background:#00acc1}
+#naveTitulo{font-weight:bold;color:#01579b;font-size:15px}
+#modulos{font-size:22px;letter-spacing:6px;margin:2px 0}
+#trips{font-size:34px;letter-spacing:8px;min-height:40px}
+#colecao{font-size:20px;min-height:26px;margin-top:4px}
+#pet.poupanca{background:#37474f;border-radius:16px;color:#cfd8dc}
+#pet.poupanca #petNome,#pet.poupanca #naveTitulo{color:#eceff1}
 button.pulsa{animation:pl 1s infinite}
 @keyframes pl{50%{transform:scale(1.08)}}
 </style>
@@ -58,12 +64,16 @@ button.pulsa{animation:pl 1s infinite}
 
 <section id="ecraApp">
   <div id="pet">
-    <div id="petChapeu"></div>
+    <div id="naveTitulo">🚀 Nave Aqua-1</div>
+    <div id="modulos"></div>
     <div id="mascote">🐣</div>
+    <div id="trips"></div>
     <div id="petNome"></div>
-    <div class="linha">💧 Sede <span class="barra"><i id="bSede"></i></span></div>
-    <div class="linha">😊 Humor <span class="barra"><i id="bFeliz"></i></span></div>
-    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span> &nbsp;<span id="petSerie"></span></div>
+    <div class="linha">🚀 Reservatório <span class="barra"><i id="bSede"></i></span></div>
+    <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
+    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
+    <div class="linha" id="petSerie"></div>
+    <div id="colecao"></div>
   </div>
   <div id="fala"></div>
   <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
@@ -314,41 +324,68 @@ if("serviceWorker" in navigator){
   window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
 
-/* ====== BICHINHO (tamagotchi) ====== */
+/* ====== NAVE AQUA-1 (tripulação + bichinho) ====== */
 const ESTAGIOS = ["🐣","🐥","🐤","🦆","🦢"];
-const CHAPEUS = {2:"🎀",3:"🕶️",4:"🎩",5:"👑"};
+const MODULOS = {2:["🌱","Estufa"],3:["🔬","Laboratório"],4:["🎵","Sala de música"],5:["🔭","Observatório"]};
+const TRIPS = [
+  {e:"👽", nome:"Zuri", nivel:2, falas:["Hidrazul! 💙","Os meus tentáculos agradecem!","Mais um e faço café ☕"]},
+  {e:"🤖", nome:"Blip", nivel:3, falas:["BIP! Reservatório a subir 📈","A calcular… delicioso.","Beep boop, obrigado, capitão!"]}
+];
+const OBJETOS = ["🔭","🛰️","🪐","🧪","🎸","🍕","📻","🧸","🌌","🪩"];
 let pet = JSON.parse(localStorage.getItem("aa_pet") || "null");
 let petTimer = null, ultFala = 0, ultFesta = 0;
 function guardarPet(){ localStorage.setItem("aa_pet", JSON.stringify(pet)); }
 function petInit(nome){
   if(!pet) pet = {nome: nome || "Gota-gota", sede:60, feliz:70, xp:0, cred:0, ultimo:Date.now(), metaDia:""};
   else if(nome) pet.nome = nome;
+  pet.cristais = pet.cristais || 0; pet.colecao = pet.colecao || [];
+  pet.escudos = pet.escudos || 0; pet.protegidos = pet.protegidos || []; pet.ultEscudo = pet.ultEscudo || "";
   guardarPet();
 }
 function petNivel(){ return Math.floor(pet.xp/50)+1; }
+function diasComCopo(){
+  const d = new Set(registos.map(r=>r.data));
+  if(pet) (pet.protegidos||[]).forEach(x=>d.add(x));
+  return d;
+}
 function serie(){
-  const dias = new Set(registos.map(r=>r.data));
+  const dias = diasComCopo();
   let n = 0; const d = new Date();
   if(!dias.has(dataLocal(d))) d.setDate(d.getDate()-1);
   while(dias.has(dataLocal(d))){ n++; d.setDate(d.getDate()-1); }
   return n;
 }
+function verificarEscudo(){
+  if(!pet || !registos.length) return;
+  const ultimo = [...diasComCopo()].sort().pop(), h = hoje();
+  if(ultimo >= h) return;
+  const falta = []; const d = new Date(ultimo + "T12:00:00"); d.setDate(d.getDate()+1);
+  while(dataLocal(d) < h){ falta.push(dataLocal(d)); d.setDate(d.getDate()+1); }
+  if(falta.length && falta.length <= pet.escudos){
+    pet.escudos -= falta.length; pet.protegidos = pet.protegidos.concat(falta); guardarPet();
+    falar("🛡️ Os escudos protegeram a viagem (" + falta.length + " dia(s))! Ninguém está zangado.");
+  }
+}
 function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=40 ? "🙂" : pet.sede>=15 ? "😟" : "😭"; }
 function petRender(){
   if(!pet) return;
-  const n = petNivel();
+  const n = petNivel(), pou = pet.sede < 15;
   const m = document.querySelector("#ecraApp #mascote");
-  m.textContent = ESTAGIOS[Math.min(n, ESTAGIOS.length)-1];
+  m.textContent = pou ? "😴" : ESTAGIOS[Math.min(n, ESTAGIOS.length)-1];
   m.style.animationDuration = pet.sede < 30 ? "0.6s" : "2.2s";
-  let ch = ""; for(const k in CHAPEUS) if(n >= +k) ch = CHAPEUS[k];
-  document.getElementById("petChapeu").textContent = ch;
+  document.getElementById("pet").classList.toggle("poupanca", pou);
+  document.getElementById("naveTitulo").textContent = pou ? "🚀 Nave Aqua-1 · modo poupança 🌙" : "🚀 Nave Aqua-1";
+  let mods = ""; for(const k in MODULOS) mods += n >= +k ? MODULOS[k][0] : "🔒";
+  document.getElementById("modulos").textContent = mods;
+  document.getElementById("trips").textContent = TRIPS.filter(t=>n >= t.nivel).map(t=>pou ? "😴" : t.e).join(" ");
   document.getElementById("petNome").textContent = pet.nome + " " + petHumor() + " · nível " + n;
   document.getElementById("bSede").style.width = pet.sede + "%";
   document.getElementById("bFeliz").style.width = pet.feliz + "%";
   document.getElementById("bXp").style.width = (pet.xp % 50) * 2 + "%";
+  document.getElementById("petSerie").textContent = "🔥 " + serie() + " dias · 🛡️ " + pet.escudos + " · 💎 " + pet.cristais;
+  document.getElementById("colecao").textContent = pet.colecao.length ? "Coleção " + pet.colecao.join("") + " (" + pet.colecao.length + "/" + OBJETOS.length + ")" : "";
   document.getElementById("petCred").textContent = pet.cred;
   document.getElementById("petNome2").textContent = pet.nome;
-  document.getElementById("petSerie").textContent = "🔥 " + serie() + " dias";
   document.getElementById("btnBicho").classList.toggle("pulsa", pet.cred > 0);
 }
 function petTick(){
@@ -358,12 +395,12 @@ function petTick(){
   pet.sede = Math.max(0, pet.sede - 10*h);
   pet.feliz = Math.max(0, pet.feliz - (pet.sede < 40 ? 6 : 1)*h);
   guardarPet(); petRender();
-  if(pet.sede < 30 && agora - ultFala > 300000){ ultFala = agora; falar(pet.nome + " tem sede! 🥺 Bebe tu e dá-lhe água!"); }
+  if(pet.sede < 30 && agora - ultFala > 300000){ ultFala = agora; falar("🚀 Reservatório baixo! " + pet.nome + " precisa que bebas um copo."); }
 }
 function petStart(){
-  petInit(); petTick();
+  petInit(); verificarEscudo(); petTick();
   clearInterval(petTimer); petTimer = setInterval(petTick, 20000);
-  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) petTick(); });
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ verificarEscudo(); petTick(); } });
 }
 function chuva(e, n){
   const c = document.getElementById("pet");
@@ -375,26 +412,48 @@ function chuva(e, n){
 }
 function ganharXp(q){
   const a = petNivel(); pet.xp += q;
-  if(petNivel() > a){ chuva("⭐", 20); falar("🎉 " + pet.nome + " subiu para o nível " + petNivel() + "!"); }
+  const b = petNivel();
+  if(b <= a) return "";
+  chuva("⭐", 20);
+  let t = "🎉 Nível " + b + "!";
+  if(MODULOS[b]) t += " Módulo novo: " + MODULOS[b][0] + " " + MODULOS[b][1] + ".";
+  const novo = TRIPS.find(x=>x.nivel === b);
+  if(novo) t += " " + novo.e + " " + novo.nome + " entrou a bordo!";
+  return t;
 }
 function petCredito(){
   if(!pet) petInit();
-  pet.cred++; guardarPet();
-  if(coposHoje() >= 8 && pet.metaDia !== hoje()){
-    pet.metaDia = hoje(); ganharXp(30); chuva("🎉", 25); guardarPet();
-    setTimeout(()=>falar("Meta de 8 copos! +30 XP 🏆"), 2500);
-  } else {
-    setTimeout(()=>falar("Agora dá de beber ao " + pet.nome + "! 🥛"), 2500);
+  const estava = pet.sede < 15;
+  pet.sede = Math.min(100, pet.sede + 20); pet.cred++;
+  let msg = "🚀 Reservatório a subir! Agora dá de beber ao " + pet.nome + "! 🥛";
+  let lv = "";
+  if(estava){ lv += ganharXp(15); msg = "⚡ Reabastecimento de emergência! +15 XP. A tripulação acordou!"; }
+  const sr = serie();
+  if(sr > 0 && sr % 7 === 0 && pet.ultEscudo !== hoje() && pet.escudos < 3){
+    pet.escudos++; pet.ultEscudo = hoje(); msg = "🛡️ " + sr + " dias seguidos! Ganhaste um escudo para a viagem.";
   }
-  petRender();
+  if(coposHoje() >= 8 && pet.metaDia !== hoje()){
+    pet.metaDia = hoje(); lv += ganharXp(30); chuva("🎉", 25); msg = "Meta de 8 copos! +30 XP 🏆";
+  }
+  guardarPet(); petRender();
+  setTimeout(()=>falar(msg + (lv ? " " + lv : "")), 2500);
 }
 function darDeBeberAoBicho(){
   if(!pet) return;
   if(pet.cred <= 0){ falar("Primeiro bebe tu! 💧 Carrega em «Bebi água!» e depois dás ao " + pet.nome + "."); return; }
-  pet.cred--; pet.sede = Math.min(100, pet.sede + 30); pet.feliz = Math.min(100, pet.feliz + 10);
+  pet.cred--; pet.feliz = Math.min(100, pet.feliz + 12); pet.cristais++;
+  let extra = "";
+  if(Math.random() < 0.2){
+    const livres = OBJETOS.filter(o=>!pet.colecao.includes(o));
+    if(livres.length){ const o = livres[Math.floor(Math.random()*livres.length)]; pet.colecao.push(o); extra = " ✨ Encontrou " + o + "!"; }
+    else { pet.cristais += 3; extra = " ✨ +3 💎"; }
+  }
+  const ativos = [{nome:pet.nome, falas:["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰"]}].concat(TRIPS.filter(t=>petNivel() >= t.nivel));
+  const q = ativos[Math.floor(Math.random()*ativos.length)];
+  const lv = ganharXp(10);
   chuva("💧", 14);
-  falar(["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰","Ahhh, que delícia! 🐣"][Math.floor(Math.random()*4)]);
-  ganharXp(10); guardarPet(); petRender();
+  falar(q.nome + ": " + q.falas[Math.floor(Math.random()*q.falas.length)] + extra + (lv ? " " + lv : ""));
+  guardarPet(); petRender();
 }
 function fazerFestas(){
   if(!pet) return;
