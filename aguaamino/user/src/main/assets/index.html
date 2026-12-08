@@ -198,15 +198,6 @@ button.pulsa{animation:pl 1s infinite}
   font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;
 }
 
-#listaCenarios{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-button.cen{
-  width:auto;aspect-ratio:1/.72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  background:var(--card);color:var(--text);border:2px solid var(--line);border-radius:20px;
-  box-shadow:0 3px 0 var(--line),0 6px 14px rgba(20,60,80,.1);font-size:14px;font-family:'Baloo 2';font-weight:700;
-  margin:0;padding:14px 8px;
-}
-button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--card-2)}
-
 .cfg-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 #cfgInfo{margin-top:8px;font-size:13.5px;color:var(--brand-dark);font-weight:700}
 
@@ -273,11 +264,6 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
   </div>
 </section>
 
-<section id="ecraCenarios">
-  <h1>🎮 Escolhe o teu jogo</h1>
-  <div id="listaCenarios"></div>
-</section>
-
 <section id="ecraCfg">
   <h1>⚙️ Definições</h1>
   <div class="cfg-card">
@@ -317,13 +303,23 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
 <section id="ecraApp">
   <div class="corpo-wrap">
     <svg id="corpoSvg" viewBox="0 0 170 220" xmlns="http://www.w3.org/2000/svg">
-      <defs><clipPath id="bodyClip">
-        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="35" y="50" width="50" height="78" rx="20"/>
-        <rect x="41" y="122" width="16" height="78" rx="8"/>
-        <rect x="63" y="122" width="16" height="78" rx="8"/>
-      </clipPath></defs>
+      <defs>
+        <clipPath id="bodyClip">
+          <rect x="27" y="58" width="13" height="58" rx="6.5"/>
+          <rect x="80" y="58" width="13" height="58" rx="6.5"/>
+          <rect x="35" y="50" width="50" height="78" rx="20"/>
+          <rect x="41" y="122" width="16" height="78" rx="8"/>
+          <rect x="63" y="122" width="16" height="78" rx="8"/>
+        </clipPath>
+        <linearGradient id="aguaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7dc4ff"/>
+          <stop offset="1" stop-color="#1d6fe0"/>
+        </linearGradient>
+        <radialGradient id="peleBrilho" cx="0.35" cy="0.2" r="0.8">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
       <g id="petAnimal"></g>
       <ellipse cx="60" cy="214" rx="36" ry="5" fill="#000" opacity="0.07"/>
       <g id="corpoPele" fill="#eef3f9">
@@ -338,7 +334,8 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
         <rect x="63" y="122" width="16" height="78" rx="8"/>
         <rect id="corpoPescoco" x="52" y="42" width="16" height="13"/>
       </g>
-      <rect id="corpoAgua" x="20" y="200" width="80" height="0" fill="#3b82f6" opacity="0.85" clip-path="url(#bodyClip)"/>
+      <rect x="20" y="42" width="80" height="158" fill="url(#peleBrilho)" clip-path="url(#bodyClip)"/>
+      <rect id="corpoAgua" x="20" y="200" width="80" height="0" fill="url(#aguaGrad)" opacity="0.88" clip-path="url(#bodyClip)"/>
       <g fill="none" stroke="#c7d3e0" stroke-width="2">
         <rect x="27" y="58" width="13" height="58" rx="6.5"/>
         <rect x="80" y="58" width="13" height="58" rx="6.5"/>
@@ -412,7 +409,6 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
   <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
   <div class="chips">
     <button class="small" onclick="fazerFestas()">🤗 Festas (abana!)</button>
-    <button class="small" onclick="abrirCenarios()">🔁 Trocar jogo</button>
     <button class="small" onclick="fecharJogo()">⬅ Voltar</button>
   </div>
 </section>
@@ -569,7 +565,6 @@ function registar(){
   localStorage.setItem("aa_user", JSON.stringify(u));
   rpc("agua_registar",{p_nome:n,p_email:e}).catch(err => alert("Sem ligação ao servidor: " + err.message));
   mostrarApp();
-  abrirCenarios();
 }
 function sair(){
   if(confirm("Apagar dados deste telefone?")){
@@ -632,6 +627,7 @@ function gravarCopo(lat, lon){
   falar(["Boa! 💪","Guaaa! 🐣","Estás a brilhar! ✨","Continua assim! 💧"][Math.floor(Math.random()*4)]
         + " (" + coposHoje() + " hoje)");
   if(coposHoje() % 2 === 0){ setTimeout(()=>abrirMiniJogo("copo"), 1200); }
+  if(coposHoje() % 3 === 0){ setTimeout(avancarCenario, 600); }
 }
 const MINI_TITULOS = {copo:"💧 2 copos! Hora do jogo", refeicao:"🍽️ 2 refeições! Hora do jogo", passos:"🚶 5000 passos! Hora do jogo"};
 function abrirMiniJogo(origem){
@@ -925,13 +921,15 @@ const PET_SVG = {
      + '<circle cx="113" cy="179" r="1.6" fill="#2b1a0d"/><circle cx="122" cy="179" r="1.6" fill="#2b1a0d"/>'
      + '<ellipse cx="117.5" cy="185" rx="3" ry="2" fill="#2b1a0d"/>'
      + '<path d="M160,190 Q168,182 162,172" stroke="#c98a52" stroke-width="5" fill="none" stroke-linecap="round"/>'
-     + '<rect x="128" y="203" width="6" height="12" rx="3" fill="#c98a52"/><rect x="146" y="203" width="6" height="12" rx="3" fill="#c98a52"/>',
+     + '<rect x="128" y="203" width="6" height="12" rx="3" fill="#c98a52"/><rect x="146" y="203" width="6" height="12" rx="3" fill="#c98a52"/>'
+     + '<ellipse cx="113" cy="173" rx="4" ry="3" fill="#fff" opacity="0.35"/>',
   gato: '<ellipse cx="138" cy="196" rx="20" ry="14" fill="#9aa0a8"/><circle cx="120" cy="176" r="13" fill="#9aa0a8"/>'
      + '<path d="M110,166 L113,153 L120,167 Z" fill="#7d838b"/><path d="M126,166 L131,152 L134,167 Z" fill="#7d838b"/>'
      + '<circle cx="115" cy="177" r="1.6" fill="#20242a"/><circle cx="124" cy="177" r="1.6" fill="#20242a"/>'
      + '<path d="M118,183 L121,181 L124,183" stroke="#20242a" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
      + '<path d="M158,198 Q170,192 165,176 Q163,170 157,172" stroke="#9aa0a8" stroke-width="5" fill="none" stroke-linecap="round"/>'
-     + '<rect x="128" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/><rect x="146" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/>',
+     + '<rect x="128" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/><rect x="146" y="204" width="6" height="11" rx="3" fill="#9aa0a8"/>'
+     + '<ellipse cx="115" cy="172" rx="3.5" ry="2.5" fill="#fff" opacity="0.35"/>',
   outro: '<ellipse cx="138" cy="197" rx="21" ry="14" fill="#e8e3da"/><circle cx="119" cy="177" r="13" fill="#e8e3da"/>'
      + '<ellipse cx="111" cy="158" rx="4" ry="16" fill="#e8e3da" transform="rotate(-12 111 158)"/>'
      + '<ellipse cx="127" cy="157" rx="4" ry="16" fill="#e8e3da" transform="rotate(10 127 157)"/>'
@@ -939,6 +937,7 @@ const PET_SVG = {
      + '<ellipse cx="118.5" cy="184" rx="2.4" ry="1.8" fill="#d98c8c"/>'
      + '<circle cx="160" cy="194" r="7" fill="#e8e3da"/>'
      + '<rect x="128" y="205" width="6" height="11" rx="3" fill="#e8e3da"/><rect x="146" y="205" width="6" height="11" rx="3" fill="#e8e3da"/>'
+     + '<ellipse cx="114" cy="173" rx="3.5" ry="2.5" fill="#fff" opacity="0.35"/>'
 };
 function renderAvatarGrid(){
   let h = "";
@@ -1148,7 +1147,6 @@ const ACESSORIOS = {
 };
 const MAIN_FALAS = ["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰"];
 let pet = JSON.parse(localStorage.getItem("aa_pet") || "null");
-let origemCenarios = "ecraApp";
 let petTimer = null, ultFala = 0, ultFesta = 0;
 function guardarPet(){ localStorage.setItem("aa_pet", JSON.stringify(pet)); }
 function cen(){ return CENARIOS[pet.cenario] || CENARIOS.nave; }
@@ -1365,29 +1363,14 @@ function fazerFesta(){
   chuva("💖", 8); falar(["Hihi! 🥰","Mais festinhas! 💕","Ronrom… ops, glu glu! 🐣"][Math.floor(Math.random()*3)]);
 }
 
-/* ====== ESCOLHER O JOGO ====== */
-function abrirCenarios(){
+/* ====== AMBIENTE AUTOMÁTICO (muda sozinho a cada 3 copos) ====== */
+const ORDEM_CENARIOS = ["nave","deserto","reino","estadio"];
+function avancarCenario(){
   if(!pet) petInit();
-  let h = "";
-  Object.keys(CENARIOS).forEach(id=>{
-    const c = CENARIOS[id];
-    h += '<button class="cen' + (pet.cenario === id ? ' sel' : '') + '" style="--tile-accent:' + c.accent + '" onclick="escolherCenario(\'' + id + '\')">'
-       + '<span style="font-size:34px">' + c.icone + '</span><b>' + c.nome + '</b></button>';
-  });
-  document.getElementById("listaCenarios").innerHTML = h;
-  origemCenarios = document.getElementById("ecraJogo").classList.contains("ativa") ? "ecraJogo" : "ecraApp";
-  document.getElementById("ecraApp").classList.remove("ativa");
-  document.getElementById("ecraJogo").classList.remove("ativa");
-  document.getElementById("ecraRegisto").classList.remove("ativa");
-  document.getElementById("ecraCenarios").classList.add("ativa");
-}
-function escolherCenario(id){
-  pet.cenario = id; guardarPet();
-  document.getElementById("ecraCenarios").classList.remove("ativa");
-  document.getElementById(origemCenarios).classList.add("ativa");
-  if(origemCenarios === "ecraApp") setTimeout(()=>{ if(mapa) mapa.invalidateSize(); }, 200);
-  petRender();
-  falar(cen().icone + " " + cen().nome + "!");
+  const i = ORDEM_CENARIOS.indexOf(pet.cenario);
+  pet.cenario = ORDEM_CENARIOS[(i + 1) % ORDEM_CENARIOS.length];
+  guardarPet(); petRender();
+  falar("🌍 Novo ambiente: " + cen().icone + " " + cen().nome + "!");
 }
 
 if(u) mostrarApp();
