@@ -250,13 +250,31 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
 <section id="ecraApp">
   <div class="corpo-wrap">
     <svg id="corpoSvg" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
-      <defs><clipPath id="bodyClip"><path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z"/></clipPath></defs>
-      <path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z" fill="#eef3f9"/>
-      <rect id="corpoAgua" x="25" y="205" width="70" height="0" fill="#3b82f6" opacity="0.85" clip-path="url(#bodyClip)"/>
-      <path d="M40,55 C40,48 80,48 80,55 L90,150 C90,175 76,205 60,208 C44,205 30,175 30,150 Z" fill="none" stroke="#c7d3e0" stroke-width="2"/>
+      <defs><clipPath id="bodyClip">
+        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="35" y="50" width="50" height="78" rx="20"/>
+        <rect x="41" y="122" width="16" height="78" rx="8"/>
+        <rect x="63" y="122" width="16" height="78" rx="8"/>
+      </clipPath></defs>
+      <g fill="#eef3f9">
+        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="35" y="50" width="50" height="78" rx="20"/>
+        <rect x="41" y="122" width="16" height="78" rx="8"/>
+        <rect x="63" y="122" width="16" height="78" rx="8"/>
+      </g>
+      <rect id="corpoAgua" x="20" y="200" width="80" height="0" fill="#3b82f6" opacity="0.85" clip-path="url(#bodyClip)"/>
+      <g fill="none" stroke="#c7d3e0" stroke-width="2">
+        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
+        <rect x="35" y="50" width="50" height="78" rx="20"/>
+        <rect x="41" y="122" width="16" height="78" rx="8"/>
+        <rect x="63" y="122" width="16" height="78" rx="8"/>
+      </g>
       <circle cx="60" cy="32" r="20" fill="#f3c9a3" stroke="#c7d3e0" stroke-width="2"/>
-      <path id="cabeloH" d="M40,24 Q60,6 80,24 L80,30 Q60,16 40,30 Z" fill="#4a3324"/>
-      <path id="cabeloM" d="M38,22 Q60,2 82,22 L86,55 Q78,40 76,30 Q60,42 44,30 Q42,40 34,55 Z" fill="#4a3324" style="display:none"/>
+      <path id="cabeloH" d="M41,26 Q60,10 79,26 Q79,16 60,14 Q41,16 41,26 Z" fill="#4a3324"/>
+      <path id="cabeloM" d="M39,24 Q60,6 81,24 L84,54 Q77,38 75,28 Q60,40 45,28 Q43,38 36,54 Z" fill="#4a3324" style="display:none"/>
       <circle cx="53" cy="33" r="2" fill="#223246"/><circle cx="67" cy="33" r="2" fill="#223246"/>
       <path d="M54,42 Q60,46 66,42" stroke="#223246" stroke-width="2" fill="none" stroke-linecap="round"/>
     </svg>
@@ -274,12 +292,12 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
     <span class="stat">ml <b id="mlHoje">0</b>/<b id="mlMeta">2000</b></span>
     <span class="stat">Total<b id="numTotal">0</b></span>
     <span class="stat">km <b id="kmHoje">0.00</b></span>
+    <span class="stat">Passos<b id="passosHoje">0</b></span>
   </div>
   <div id="copos"></div>
   <button onclick="beberAgua()">💧 Bebi água!</button>
   <div class="chips">
     <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar</button>
-    <button class="warn" onclick="pararPercurso()">⏹ Parar</button>
   </div>
   <div id="mapa"></div>
   <div class="chips">
@@ -322,7 +340,7 @@ button.cen.sel{border-color:var(--tile-accent,var(--brand));background:var(--car
   <button class="small" onclick="fecharAlerta()">Mais tarde</button>
 </div></div>
 <div id="miniJogo"><div class="caixa">
-  <div class="grande">🎁 Surpresa do 2º copo!</div>
+  <div class="grande" id="miniTitulo">🎁 Surpresa do 2º copo!</div>
   <div class="sub">Escolhe um baú…</div>
   <div class="bauis" id="bauis"></div>
   <div class="sub" id="miniResultado" style="display:none;font-weight:800;color:var(--text)"></div>
@@ -456,7 +474,8 @@ function gravarCopo(lat, lon){
     setTimeout(abrirMiniJogo, 1400);
   }
 }
-function abrirMiniJogo(){
+function abrirMiniJogo(titulo){
+  document.getElementById("miniTitulo").textContent = titulo || "🎁 Surpresa do 2º copo!";
   document.getElementById("miniResultado").style.display = "none";
   document.getElementById("miniFechar").style.display = "none";
   document.getElementById("bauis").innerHTML = [0,1,2].map(i=>'<button class="bau" id="bau' + i + '" onclick="escolherBau(' + i + ')">📦</button>').join("");
@@ -498,15 +517,21 @@ function escolherBau(i){
     document.getElementById("miniFechar").style.display = "block";
   }, 550);
 }
+function passosHoje(){ return Math.round(kmHoje()*1000/0.75); }
 function atualizarUI(){
   document.getElementById("numHoje").textContent = coposHoje();
   document.getElementById("mlHoje").textContent = mlHoje();
   document.getElementById("mlMeta").textContent = cfg.meta;
   document.getElementById("numTotal").textContent = registos.length;
   document.getElementById("kmHoje").textContent = kmHoje().toFixed(2);
+  document.getElementById("passosHoje").textContent = passosHoje();
   let h = ""; const n = Math.max(copoMeta(), coposHoje());
   for(let i=0;i<n;i++) h += `<span class="copo">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
   document.getElementById("copos").innerHTML = h;
+  if(passosHoje() >= 5000 && pet && pet.passosSurpresaDia !== hoje()){
+    pet.passosSurpresaDia = hoje(); guardarPet();
+    setTimeout(()=>abrirMiniJogo("🚶 5000 passos! Surpresa!"), 1000);
+  }
 }
 
 /* ====== MAPA ====== */
@@ -724,7 +749,7 @@ function comerRefeicao(i){
 function corpoRender(){
   if(!pet) return;
   const pct = Math.max(0, Math.min(100, pet.sede));
-  const h = 150*pct/100, y = 205-h;
+  const h = 150*pct/100, y = 200-h;
   const fill = document.getElementById("corpoAgua");
   if(fill){ fill.setAttribute("y", y); fill.setAttribute("height", h); }
   const el = document.getElementById("aguaPct"); if(el) el.textContent = Math.round(pct) + "%";
