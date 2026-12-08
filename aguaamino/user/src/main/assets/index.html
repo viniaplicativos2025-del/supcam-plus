@@ -26,6 +26,18 @@ section{display:none}section.ativa{display:block}
 h1{margin:6px 0;font-size:24px;color:#01579b}
 #relatorio{background:#fff;border-radius:16px;padding:12px;text-align:left;white-space:pre-wrap;font-size:14px}
 .stat{display:inline-block;background:#fff;border-radius:12px;padding:8px 12px;margin:3px;font-size:14px}
+#pet{position:relative;overflow:hidden;min-height:150px;padding-top:4px}
+#petChapeu{font-size:34px;height:36px;margin-bottom:-14px}
+#petNome{font-weight:bold;color:#01579b;margin:4px 0}
+.linha{font-size:13px;margin:3px 0}
+.barra{display:inline-block;width:110px;height:10px;background:#b3e5fc;border-radius:6px;vertical-align:middle;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:#29b6f6;transition:width .5s}
+#bFeliz{background:#ffb300}#bXp{background:#8e24aa}
+.gota{position:absolute;top:-30px;font-size:24px;animation:cai 1.8s linear forwards}
+@keyframes cai{to{transform:translateY(230px) rotate(40deg);opacity:.2}}
+button.bicho{background:#00acc1}
+button.pulsa{animation:pl 1s infinite}
+@keyframes pl{50%{transform:scale(1.08)}}
 </style>
 </head>
 <body>
@@ -37,6 +49,7 @@ h1{margin:6px 0;font-size:24px;color:#01579b}
   <div id="fala">Olá! Sou o Gota-gota. Diz-me quem és e vamos beber água! 💧</div>
   <input id="nome" placeholder="O teu nome" autocomplete="name">
   <input id="email" type="email" placeholder="O teu email" autocomplete="email">
+  <input id="nomeBicho" placeholder="Nome do teu bichinho (ex: Gota-gota)" maxlength="20">
   <button onclick="registar()">Começar 🚀</button>
   <div style="font-size:12px;color:#607d8b;margin-top:8px">
     Nome, email e localização em tempo real são enviados para o servidor para o Master acompanhar o teu percurso.
@@ -44,8 +57,17 @@ h1{margin:6px 0;font-size:24px;color:#01579b}
 </section>
 
 <section id="ecraApp">
-  <div id="mascote">🐣</div>
+  <div id="pet">
+    <div id="petChapeu"></div>
+    <div id="mascote">🐣</div>
+    <div id="petNome"></div>
+    <div class="linha">💧 Sede <span class="barra"><i id="bSede"></i></span></div>
+    <div class="linha">😊 Humor <span class="barra"><i id="bFeliz"></i></span></div>
+    <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span> &nbsp;<span id="petSerie"></span></div>
+  </div>
   <div id="fala"></div>
+  <button class="bicho" id="btnBicho" onclick="darDeBeberAoBicho()">🥛 Dar de beber ao <span id="petNome2"></span> (<b id="petCred">0</b>)</button>
+  <button class="small" onclick="fazerFestas()">🤗 Fazer festas</button><br>
   <div>
     <span class="stat">Hoje: <b id="numHoje">0</b> copos</span>
     <span class="stat">Total: <b id="numTotal">0</b></span>
@@ -91,7 +113,7 @@ function hoje(){ return dataLocal(); }
 function coposHoje(){ return registos.filter(r=>r.data===hoje()).length; }
 function kmHoje(){ return distancias[hoje()] || 0; }
 function kmTotal(){ let t=0; for(const k in distancias) t+=distancias[k]; return t; }
-function falar(t){ document.getElementById("fala").textContent = t; }
+function falar(t){ const el = document.querySelector("section.ativa #fala"); if(el) el.textContent = t; }
 function chaveEmail(e){ return e.toLowerCase().replace(/[.#$/\[\]]/g,"_"); }
 
 /* DISTÂNCIA: fórmula de Haversine (em km) */
@@ -119,6 +141,7 @@ function registar(){
   const e = document.getElementById("email").value.trim().toLowerCase();
   if(n.length < 2 || !e.includes("@") || !e.includes(".")){ alert("Preenche nome e email válidos!"); return; }
   u = {nome:n, email:e}; uid = chaveEmail(e);
+  petInit(document.getElementById("nomeBicho").value.trim());
   localStorage.setItem("aa_user", JSON.stringify(u));
   rpc("agua_registar",{p_nome:n,p_email:e}).catch(err => alert("Sem ligação ao servidor: " + err.message));
   mostrarApp();
@@ -126,14 +149,14 @@ function registar(){
 function sair(){
   if(confirm("Apagar dados deste telefone?")){
     localStorage.removeItem("aa_user"); localStorage.removeItem("aa_reg");
-    localStorage.removeItem("aa_dist"); location.reload();
+    localStorage.removeItem("aa_dist"); localStorage.removeItem("aa_pet"); location.reload();
   }
 }
 function mostrarApp(){
   document.getElementById("ecraRegisto").classList.remove("ativa");
   document.getElementById("ecraApp").classList.add("ativa");
   if(u){ uid = chaveEmail(u.email); falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]); }
-  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo();
+  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart();
 }
 
 /* ====== BEBER ÁGUA ====== */
@@ -149,6 +172,7 @@ function beberAgua(){
 function gravarCopo(lat, lon){
   const r = {data:hoje(), hora:new Date().toLocaleTimeString("pt-PT"), lat:lat, lon:lon, ts:Date.now()};
   registos.push(r);
+  petCredito();
   localStorage.setItem("aa_reg", JSON.stringify(registos));
   atualizarUI();
   if(lat != null) marcarNoMapa(lat, lon, "💧 "+r.hora);
@@ -288,6 +312,96 @@ function iniciarLembretes(){
 /* ====== SERVICE WORKER ====== */
 if("serviceWorker" in navigator){
   window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+/* ====== BICHINHO (tamagotchi) ====== */
+const ESTAGIOS = ["🐣","🐥","🐤","🦆","🦢"];
+const CHAPEUS = {2:"🎀",3:"🕶️",4:"🎩",5:"👑"};
+let pet = JSON.parse(localStorage.getItem("aa_pet") || "null");
+let petTimer = null, ultFala = 0, ultFesta = 0;
+function guardarPet(){ localStorage.setItem("aa_pet", JSON.stringify(pet)); }
+function petInit(nome){
+  if(!pet) pet = {nome: nome || "Gota-gota", sede:60, feliz:70, xp:0, cred:0, ultimo:Date.now(), metaDia:""};
+  else if(nome) pet.nome = nome;
+  guardarPet();
+}
+function petNivel(){ return Math.floor(pet.xp/50)+1; }
+function serie(){
+  const dias = new Set(registos.map(r=>r.data));
+  let n = 0; const d = new Date();
+  if(!dias.has(dataLocal(d))) d.setDate(d.getDate()-1);
+  while(dias.has(dataLocal(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=40 ? "🙂" : pet.sede>=15 ? "😟" : "😭"; }
+function petRender(){
+  if(!pet) return;
+  const n = petNivel();
+  const m = document.querySelector("#ecraApp #mascote");
+  m.textContent = ESTAGIOS[Math.min(n, ESTAGIOS.length)-1];
+  m.style.animationDuration = pet.sede < 30 ? "0.6s" : "2.2s";
+  let ch = ""; for(const k in CHAPEUS) if(n >= +k) ch = CHAPEUS[k];
+  document.getElementById("petChapeu").textContent = ch;
+  document.getElementById("petNome").textContent = pet.nome + " " + petHumor() + " · nível " + n;
+  document.getElementById("bSede").style.width = pet.sede + "%";
+  document.getElementById("bFeliz").style.width = pet.feliz + "%";
+  document.getElementById("bXp").style.width = (pet.xp % 50) * 2 + "%";
+  document.getElementById("petCred").textContent = pet.cred;
+  document.getElementById("petNome2").textContent = pet.nome;
+  document.getElementById("petSerie").textContent = "🔥 " + serie() + " dias";
+  document.getElementById("btnBicho").classList.toggle("pulsa", pet.cred > 0);
+}
+function petTick(){
+  if(!pet) return;
+  const agora = Date.now(), h = (agora - pet.ultimo) / 3600000;
+  pet.ultimo = agora;
+  pet.sede = Math.max(0, pet.sede - 10*h);
+  pet.feliz = Math.max(0, pet.feliz - (pet.sede < 40 ? 6 : 1)*h);
+  guardarPet(); petRender();
+  if(pet.sede < 30 && agora - ultFala > 300000){ ultFala = agora; falar(pet.nome + " tem sede! 🥺 Bebe tu e dá-lhe água!"); }
+}
+function petStart(){
+  petInit(); petTick();
+  clearInterval(petTimer); petTimer = setInterval(petTick, 20000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) petTick(); });
+}
+function chuva(e, n){
+  const c = document.getElementById("pet");
+  for(let i=0;i<n;i++){
+    const s = document.createElement("span"); s.className = "gota"; s.textContent = e;
+    s.style.left = (Math.random()*90) + "%"; s.style.animationDelay = (Math.random()*0.8) + "s";
+    c.appendChild(s); setTimeout(()=>s.remove(), 2800);
+  }
+}
+function ganharXp(q){
+  const a = petNivel(); pet.xp += q;
+  if(petNivel() > a){ chuva("⭐", 20); falar("🎉 " + pet.nome + " subiu para o nível " + petNivel() + "!"); }
+}
+function petCredito(){
+  if(!pet) petInit();
+  pet.cred++; guardarPet();
+  if(coposHoje() >= 8 && pet.metaDia !== hoje()){
+    pet.metaDia = hoje(); ganharXp(30); chuva("🎉", 25); guardarPet();
+    setTimeout(()=>falar("Meta de 8 copos! +30 XP 🏆"), 2500);
+  } else {
+    setTimeout(()=>falar("Agora dá de beber ao " + pet.nome + "! 🥛"), 2500);
+  }
+  petRender();
+}
+function darDeBeberAoBicho(){
+  if(!pet) return;
+  if(pet.cred <= 0){ falar("Primeiro bebe tu! 💧 Carrega em «Bebi água!» e depois dás ao " + pet.nome + "."); return; }
+  pet.cred--; pet.sede = Math.min(100, pet.sede + 30); pet.feliz = Math.min(100, pet.feliz + 10);
+  chuva("💧", 14);
+  falar(["Glub glub! 😋","Que fresquinho! 💦","Obrigado, amigo! 🥰","Ahhh, que delícia! 🐣"][Math.floor(Math.random()*4)]);
+  ganharXp(10); guardarPet(); petRender();
+}
+function fazerFestas(){
+  if(!pet) return;
+  const agora = Date.now();
+  if(agora - ultFesta < 8000){ falar(pet.nome + " já está todo contente! 😊"); return; }
+  ultFesta = agora; pet.feliz = Math.min(100, pet.feliz + 4); guardarPet(); petRender();
+  chuva("💖", 8); falar(["Hihi! 🥰","Mais festinhas! 💕","Ronrom… ops, glu glu! 🐣"][Math.floor(Math.random()*3)]);
 }
 
 if(u) mostrarApp();
