@@ -345,6 +345,16 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
       <option value="120">A cada 2 horas</option>
     </select>
   </div>
+  <div class="cfg-card" style="margin-top:10px" id="boxLembretesPet">
+    <label style="margin-top:0"><input type="checkbox" id="cfgPetAtivo" style="width:auto;display:inline-block;vertical-align:middle"> Pet ativado</label>
+    <label><input type="checkbox" id="cfgLembretePetOn" style="width:auto;display:inline-block;vertical-align:middle"> Lembretes para brincar com o pet</label>
+    <select id="cfgIntervaloPet">
+      <option value="60">A cada 1 hora</option>
+      <option value="90">A cada 1h30</option>
+      <option value="120">A cada 2 horas</option>
+      <option value="180">A cada 3 horas</option>
+    </select>
+  </div>
   <div class="cfg-card" style="margin-top:10px">
     <label style="margin-top:0">Aparência</label>
     <div id="avatarGrid" class="refeicoes-row"></div>
@@ -386,7 +396,7 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
   </div>
   <div id="fala"></div>
   <div class="chips">
-    <button class="small" onclick="fazerFestas()">🤗 Festas (abana!)</button>
+    <button class="small" id="btnFestas" onclick="fazerFestas()">🤗 Festas (abana!)</button>
     <button class="small" onclick="abrirCfg()">⚙️ Definições</button>
   </div>
   <div class="hidro-card">
@@ -394,7 +404,7 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
     <div class="hidro-val"><b id="hidroL">0,0</b> L <span id="hidroPct">(0%)</span></div>
     <div class="hidro-bar"><div class="hidro-fill" id="hidroFill" style="width:0%"></div></div>
   </div>
-  <div class="hidro-card">
+  <div class="hidro-card" id="cardBrincadeiras">
     <div class="hidro-top"><span>🐾 Brincadeiras com <span id="brincPetNome">o pet</span></span><span class="hidro-meta">Meta <b id="brincMeta">5</b>/dia</span></div>
     <div class="hidro-val"><b id="brincVal">0</b> <span>hoje</span></div>
     <div class="hidro-bar"><div class="hidro-fill" id="brincFill" style="width:0%;background:linear-gradient(90deg,#ffb26b,#ff6b6b)"></div></div>
@@ -619,7 +629,7 @@ function mostrarApp(){
   document.getElementById("ecraRegisto").classList.remove("ativa");
   document.getElementById("ecraApp").classList.add("ativa");
   if(u){ uid = chaveEmail(u.email); falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]); }
-  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso();
+  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso(); aplicarPetAtivo();
 }
 
 /* ====== BEBER ÁGUA ====== */
@@ -973,7 +983,7 @@ if("serviceWorker" in navigator){
 }
 
 /* ====== DEFINIÇÕES DE CONSUMO ====== */
-let cfg = Object.assign({meta:2000, ml:250, avatar:"h1", pet:"nenhum",
+let cfg = Object.assign({meta:2000, ml:250, avatar:"h1", pet:"nenhum", petAtivo:true,
   refeicoesHoras:["08:00","11:00","13:30","16:30","20:00"], pesoInicio:null, pesoFim:null},
   JSON.parse(localStorage.getItem("aa_cfg") || "{}"));
 let registosComida = JSON.parse(localStorage.getItem("aa_comida") || "[]");
@@ -1053,11 +1063,18 @@ function abrirCfg(){
   document.getElementById("cfgPesoFim").value = cfg.pesoFim || "";
   infoCfg();
   document.getElementById("boxLembretes").style.display = temLembretesNativos() ? "block" : "none";
+  document.getElementById("cfgPetAtivo").checked = cfg.petAtivo !== false;
   if(temLembretesNativos()){
     try{
       const l = JSON.parse(Android.getLembretes());
       document.getElementById("cfgLembreteOn").checked = l.on;
       document.getElementById("cfgIntervalo").value = l.intervalo;
+    }catch(e){}
+    try{
+      const lp = JSON.parse(Android.getLembretesPet());
+      document.getElementById("cfgLembretePetOn").checked = lp.on;
+      document.getElementById("cfgIntervaloPet").value = lp.intervalo;
+      document.getElementById("cfgPetAtivo").checked = lp.petAtivo;
     }catch(e){}
   }
   document.getElementById("ecraApp").classList.remove("ativa");
@@ -1072,15 +1089,20 @@ function guardarCfg(){
   const m = +document.getElementById("cfgMeta").value, c = +document.getElementById("cfgMl").value;
   if(!(m >= 500 && m <= 6000)){ alert("Meta entre 500 e 6000 ml."); return; }
   const pi = document.getElementById("cfgPesoInicio").value, pf = document.getElementById("cfgPesoFim").value;
-  cfg = Object.assign({}, cfg, {meta: Math.round(m), ml: c,
+  const petAtivo = document.getElementById("cfgPetAtivo") ? document.getElementById("cfgPetAtivo").checked : true;
+  cfg = Object.assign({}, cfg, {meta: Math.round(m), ml: c, petAtivo: petAtivo,
     refeicoesHoras: cfg.refeicoesHoras.slice(), pesoInicio: pi ? +pi : null, pesoFim: pf ? +pf : null});
   localStorage.setItem("aa_cfg", JSON.stringify(cfg));
   if(temLembretesNativos()){
     const on = document.getElementById("cfgLembreteOn").checked;
     const iv = +document.getElementById("cfgIntervalo").value;
     Android.setLembretes(on, 8, 22, iv);
+    Android.setPetAtivo(petAtivo);
+    const onPet = document.getElementById("cfgLembretePetOn").checked;
+    const ivPet = +document.getElementById("cfgIntervaloPet").value;
+    Android.setLembretesPet(onPet, ivPet);
   }
-  atualizarUI(); corpoRender(); fecharCfg();
+  atualizarUI(); corpoRender(); aplicarPetAtivo(); fecharCfg();
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
 }
 
@@ -1407,7 +1429,7 @@ function fazerFestas(){
   fazerFesta();
 }
 function fazerFesta(){
-  if(!pet) return;
+  if(!pet || cfg.petAtivo === false) return;
   const agora = Date.now();
   if(agora - ultFesta < 1200) return;
   ultFesta = agora; pet.feliz = Math.min(100, pet.feliz + 4); guardarPet(); petRender();
@@ -1428,6 +1450,12 @@ function atualizarBrincadeiras(){
   const val = document.getElementById("brincVal"); if(val) val.textContent = brincadeiras.count;
   const fill = document.getElementById("brincFill");
   if(fill) fill.style.width = Math.max(0, Math.min(100, Math.round(brincadeiras.count/BRINC_META*100))) + "%";
+}
+function aplicarPetAtivo(){
+  const ativo = cfg.petAtivo !== false;
+  const petEl = document.getElementById("petEmoji"); if(petEl) petEl.style.display = ativo ? "block" : "none";
+  const btn = document.getElementById("btnFestas"); if(btn) btn.style.display = ativo ? "inline-block" : "none";
+  const card = document.getElementById("cardBrincadeiras"); if(card) card.style.display = ativo ? "block" : "none";
 }
 
 /* ====== AMBIENTE AUTOMÁTICO (muda sozinho a cada 3 copos) ====== */
