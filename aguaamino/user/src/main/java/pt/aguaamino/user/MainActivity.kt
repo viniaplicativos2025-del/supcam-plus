@@ -58,6 +58,7 @@ class MainActivity : Activity() {
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         ReminderReceiver.agendar(this)
         ReminderReceiver.agendarBrincar(this)
+        ReminderReceiver.agendarRefeicoes(this)
     }
 
     private fun hasLoc() = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -119,6 +120,15 @@ class MainActivity : Activity() {
             getSharedPreferences("aa", MODE_PRIVATE).edit()
                 .putBoolean("lembretePetOn", on).putInt("lembretePetIntervalo", intervaloMin).apply()
             runOnUiThread { ReminderReceiver.agendarBrincar(this@MainActivity) }
+        }
+        @JavascriptInterface fun getLembretesRef(): String {
+            val p = getSharedPreferences("aa", MODE_PRIVATE)
+            return org.json.JSONObject().put("on", p.getBoolean("lembreteRefOn", true)).toString()
+        }
+        @JavascriptInterface fun setLembretesRef(on: Boolean, horasCsv: String) {
+            getSharedPreferences("aa", MODE_PRIVATE).edit()
+                .putBoolean("lembreteRefOn", on).putString("refeicoesHoras", horasCsv).apply()
+            runOnUiThread { ReminderReceiver.agendarRefeicoes(this@MainActivity) }
         }
         @JavascriptInterface fun setPetAtivo(ativo: Boolean) {
             getSharedPreferences("aa", MODE_PRIVATE).edit().putBoolean("petAtivo", ativo).apply()

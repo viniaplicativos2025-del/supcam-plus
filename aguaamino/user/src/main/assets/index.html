@@ -145,6 +145,7 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
 .barra{flex:1;height:9px;background:rgba(255,255,255,.65);border-radius:6px;overflow:hidden}
 .barra i{display:block;height:100%;width:0;border-radius:6px;transition:width .5s ease}
 #bSede{background:var(--accent)}
+#bFome{background:#8bc34a}
 #bFeliz{background:#ffb74d}
 #bXp{background:#a855f7}
 #petSerie{justify-content:center;color:var(--text);opacity:.8;font-size:12px}
@@ -345,6 +346,9 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
       <option value="120">A cada 2 horas</option>
     </select>
   </div>
+  <div class="cfg-card" style="margin-top:10px" id="boxLembretesRef">
+    <label style="margin-top:0"><input type="checkbox" id="cfgLembreteRefOn" style="width:auto;display:inline-block;vertical-align:middle"> Lembretes para as refeições</label>
+  </div>
   <div class="cfg-card" style="margin-top:10px" id="boxLembretesPet">
     <label style="margin-top:0"><input type="checkbox" id="cfgPetAtivo" style="width:auto;display:inline-block;vertical-align:middle"> Pet ativado</label>
     <label><input type="checkbox" id="cfgLembretePetOn" style="width:auto;display:inline-block;vertical-align:middle"> Lembretes para brincar com o pet</label>
@@ -442,6 +446,7 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
       <div id="trips"></div>
       <div id="petNome"></div>
       <div class="linha"><span id="rotuloRes">🚀 Reservatório</span> <span class="barra"><i id="bSede"></i></span></div>
+      <div class="linha">🍖 Fome <span class="barra"><i id="bFome"></i></span></div>
       <div class="linha">😊 Moral <span class="barra"><i id="bFeliz"></i></span></div>
       <div class="linha">⭐ XP <span class="barra"><i id="bXp"></i></span></div>
       <div class="linha" id="petSerie"></div>
@@ -630,7 +635,7 @@ function mostrarApp(){
   document.getElementById("ecraRegisto").classList.remove("ativa");
   document.getElementById("ecraApp").classList.add("ativa");
   if(u){ uid = chaveEmail(u.email); falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]); }
-  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso(); aplicarPetAtivo();
+  initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso(); aplicarPetAtivo(); sincRefeicoesNativo();
 }
 
 /* ====== BEBER ÁGUA ====== */
@@ -1086,6 +1091,13 @@ function infoCfg(){
   document.getElementById("cfgInfo").textContent = (m > 0 && c > 0) ? "= " + Math.ceil(m/c) + " copos de " + c + " ml por dia (" + (m/1000).toFixed(1) + " L)" : "";
 }
 function temLembretesNativos(){ return window.Android && typeof Android.getLembretes === "function"; }
+function sincRefeicoesNativo(){
+  if(!(window.Android && typeof Android.setLembretesRef === "function")) return;
+  try{
+    const lr = JSON.parse(Android.getLembretesRef());
+    Android.setLembretesRef(lr.on, cfg.refeicoesHoras.join(","));
+  }catch(e){}
+}
 function renderRefHoras(){
   let h = "";
   cfg.refeicoesHoras.forEach((t,i)=>{ h += '<input type="time" value="'+t+'" onchange="cfg.refeicoesHoras['+i+']=this.value">'; });
@@ -1110,6 +1122,7 @@ function abrirCfg(){
   document.getElementById("cfgPesoFim").value = cfg.pesoFim || "";
   infoCfg();
   document.getElementById("boxLembretes").style.display = temLembretesNativos() ? "block" : "none";
+  document.getElementById("boxLembretesRef").style.display = temLembretesNativos() ? "block" : "none";
   document.getElementById("cfgPetAtivo").checked = cfg.petAtivo !== false;
   if(temLembretesNativos()){
     try{
@@ -1122,6 +1135,10 @@ function abrirCfg(){
       document.getElementById("cfgLembretePetOn").checked = lp.on;
       document.getElementById("cfgIntervaloPet").value = lp.intervalo;
       document.getElementById("cfgPetAtivo").checked = lp.petAtivo;
+    }catch(e){}
+    try{
+      const lr = JSON.parse(Android.getLembretesRef());
+      document.getElementById("cfgLembreteRefOn").checked = lr.on;
     }catch(e){}
   }
   document.getElementById("ecraApp").classList.remove("ativa");
@@ -1148,6 +1165,8 @@ function guardarCfg(){
     const onPet = document.getElementById("cfgLembretePetOn").checked;
     const ivPet = +document.getElementById("cfgIntervaloPet").value;
     Android.setLembretesPet(onPet, ivPet);
+    const onRef = document.getElementById("cfgLembreteRefOn").checked;
+    Android.setLembretesRef(onRef, cfg.refeicoesHoras.join(","));
   }
   atualizarUI(); corpoRender(); aplicarPetAtivo(); fecharCfg();
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
@@ -1305,7 +1324,13 @@ function verificarEscudo(){
     falar("🛡️ Os escudos protegeram a viagem (" + falta.length + " dia(s))! Ninguém está zangado.");
   }
 }
-function petHumor(){ return pet.sede>=70 && pet.feliz>=50 ? "😄" : pet.sede>=40 ? "🙂" : pet.sede>=15 ? "😟" : "😭"; }
+function petHumor(){
+  const fome = pet.comida||0;
+  if(pet.sede>=70 && fome>=70 && pet.feliz>=50) return "😄";
+  if(pet.sede>=40 && fome>=40) return "🙂";
+  if(pet.sede>=15 && fome>=15) return "😟";
+  return "😭";
+}
 let ultFx = "";
 function fxRender(id){
   const el = document.getElementById("petFX");
@@ -1361,6 +1386,7 @@ function petRender(){
   document.getElementById("petNome").innerHTML = pet.nome + " " + petHumor() + '<span class="nivel-badge">Nível ' + n + '</span>';
   fxRender(pet.cenario);
   document.getElementById("bSede").style.width = pet.sede + "%";
+  document.getElementById("bFome").style.width = (pet.comida||0) + "%";
   document.getElementById("bFeliz").style.width = pet.feliz + "%";
   document.getElementById("bXp").style.width = (pet.xp % 50) * 2 + "%";
   document.getElementById("petSerie").textContent = "🔥 " + serie() + " dias · 🛡️ " + pet.escudos + " · 💎 " + pet.cristais;
@@ -1376,9 +1402,10 @@ function petTick(){
   pet.ultimo = agora;
   pet.sede = Math.max(0, pet.sede - 10*h);
   pet.comida = Math.max(0, (pet.comida||0) - 8*h);
-  pet.feliz = Math.max(0, pet.feliz - (pet.sede < 40 ? 6 : 1)*h);
+  pet.feliz = Math.max(0, pet.feliz - (pet.sede < 40 || pet.comida < 40 ? 6 : 1)*h);
   guardarPet(); petRender();
   if(pet.sede < 30 && agora - ultFala > 300000){ ultFala = agora; falar(cen().icone + " " + cen().baixo + " " + pet.nome + " precisa que bebas um copo."); }
+  else if(pet.comida < 30 && agora - ultFala > 300000){ ultFala = agora; falar(cen().icone + " " + pet.nome + " está com fome. Regista uma refeição! 🍽️"); }
 }
 function petStart(){
   petInit(); verificarEscudo(); petTick();

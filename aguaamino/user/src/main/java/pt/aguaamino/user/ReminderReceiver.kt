@@ -19,6 +19,9 @@ class ReminderReceiver : BroadcastReceiver() {
         const val REQ = 100
         const val ACTION_BRINCAR = "pt.aguaamino.user.LEMBRETE_BRINCAR"
         const val REQ_BRINCAR = 101
+        const val ACTION_REFEICAO = "pt.aguaamino.user.LEMBRETE_REFEICAO"
+        const val REQ_REFEICAO_BASE = 200
+        const val MAX_REFEICOES = 6
         val FRASES = listOf(
             "Já bebeste água hoje? 💧", "Água fresquinha! 🥤", "Os teus rins agradecem! 🫘",
             "Hidrata-te, campeão! 🏆", "Um copinho agora? 😉", "O teu bichinho tem sede! 🥺"
@@ -26,6 +29,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val FRASES_BRINCAR = listOf(
             "O teu bichinho quer brincar! 🐾", "Hora de umas festinhas! 🤗", "Ele(a) tem saudades tuas! 🥰",
             "Um miminho ao teu pet? 💕", "Brinca um bocadinho com ele(a)! 🎾"
+        )
+        val FRASES_REFEICAO = listOf(
+            "Hora da refeição! 🍽️", "Já comeste? Regista aqui! 🥗", "O teu bichinho também tem fome! 🍖",
+            "Mantém a rotina alimentar! 🍲", "Hora de uma pausa para comer! 🍴"
         )
 
         fun agendar(ctx: Context) {
@@ -68,6 +75,34 @@ class ReminderReceiver : BroadcastReceiver() {
             am.cancel(pendingIntentBrincar(ctx))
         }
 
+        fun agendarRefeicoes(ctx: Context) {
+            val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            for (idx in 0 until MAX_REFEICOES) am.cancel(pendingIntentRefeicao(ctx, idx))
+            if (!prefs.getBoolean("lembreteRefOn", true)) return
+            val horas = prefs.getString("refeicoesHoras", "08:00,11:00,13:30,16:30,20:00") ?: ""
+            horas.split(",").map { it.trim() }.filter { it.matches(Regex("\\d{1,2}:\\d{2}")) }
+                .take(MAX_REFEICOES).forEachIndexed { idx, hm ->
+                    val (hh, mm) = hm.split(":").map { it.toInt() }
+                    val cal = java.util.Calendar.getInstance()
+                    cal.set(java.util.Calendar.HOUR_OF_DAY, hh)
+                    cal.set(java.util.Calendar.MINUTE, mm)
+                    cal.set(java.util.Calendar.SECOND, 0)
+                    if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    am.setRepeating(AlarmManager.RTC_WAKEUP, cal.timeInMillis, AlarmManager.INTERVAL_DAY, pendingIntentRefeicao(ctx, idx))
+                }
+        }
+
+        fun cancelarRefeicoes(ctx: Context) {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            for (idx in 0 until MAX_REFEICOES) am.cancel(pendingIntentRefeicao(ctx, idx))
+        }
+
+        private fun pendingIntentRefeicao(ctx: Context, idx: Int): PendingIntent {
+            val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_REFEICAO)
+            return PendingIntent.getBroadcast(ctx, REQ_REFEICAO_BASE + idx, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+
         private fun pendingIntent(ctx: Context): PendingIntent {
             val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION)
             return PendingIntent.getBroadcast(ctx, REQ, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -92,14 +127,17 @@ class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            agendar(ctx); agendarBrincar(ctx); return
+            agendar(ctx); agendarBrincar(ctx); agendarRefeicoes(ctx); return
         }
         val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
-        val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        val ini = prefs.getInt("lembreteJanelaIni", 8)
-        val fim = prefs.getInt("lembreteJanelaFim", 22)
-        val dentro = if (ini <= fim) h in ini until fim else h >= ini || h < fim
-        if (!dentro) return
+        val refeicao = intent.action == ACTION_REFEICAO
+        if (!refeicao) {
+            val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            val ini = prefs.getInt("lembreteJanelaIni", 8)
+            val fim = prefs.getInt("lembreteJanelaFim", 22)
+            val dentro = if (ini <= fim) h in ini until fim else h >= ini || h < fim
+            if (!dentro) return
+        }
 
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val abrir = PendingIntent.getActivity(
@@ -108,14 +146,15 @@ class ReminderReceiver : BroadcastReceiver() {
         )
         val brincar = intent.action == ACTION_BRINCAR
         if (brincar && !prefs.getBoolean("petAtivo", true)) return
-        val canalId = if (brincar) "lembretes_brincar" else "lembretes"
-        criarCanal(nm, canalId, if (brincar) "Lembretes de brincar com o pet" else "Lembretes de água")
-        val frases = if (brincar) FRASES_BRINCAR else FRASES
+        if (refeicao && !prefs.getBoolean("lembreteRefOn", true)) return
+        val canalId = if (brincar) "lembretes_brincar" else if (refeicao) "lembretes_refeicao" else "lembretes"
+        criarCanal(nm, canalId, if (brincar) "Lembretes de brincar com o pet" else if (refeicao) "Lembretes de refeição" else "Lembretes de água")
+        val frases = if (brincar) FRASES_BRINCAR else if (refeicao) FRASES_REFEICAO else FRASES
         val texto = frases[Random.nextInt(frases.size)]
         val n = Notification.Builder(ctx, canalId)
             .setContentTitle("ÁguaAmino").setContentText(texto)
             .setSmallIcon(R.drawable.ic_launcher).setContentIntent(abrir)
             .setAutoCancel(true).build()
-        nm.notify(if (brincar) 43 else 42, n)
+        nm.notify(if (brincar) 43 else if (refeicao) 44 else 42, n)
     }
 }
