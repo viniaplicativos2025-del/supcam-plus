@@ -649,7 +649,11 @@ function sair(){
 function mostrarApp(){
   document.getElementById("ecraRegisto").classList.remove("ativa");
   document.getElementById("ecraApp").classList.add("ativa");
-  if(u){ uid = chaveEmail(u.email); falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]); }
+  if(u){
+    uid = chaveEmail(u.email);
+    falar("Olá "+u.nome+"! "+frases[Math.floor(Math.random()*frases.length)]);
+    rpc("agua_registar",{p_nome:u.nome,p_email:u.email}).catch(()=>{});
+  }
   initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso(); aplicarPetAtivo(); sincRefeicoesNativo();
 }
 
