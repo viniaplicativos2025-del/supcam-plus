@@ -787,10 +787,16 @@ function caloriasHoje(){ return Math.round(kmHoje() * (cfg.peso || 70) * 1.036);
 const AMBIENTES = [
   {id:"praia", nome:"Praia", bg:"linear-gradient(180deg,#bdeeff 0%,#e8f9f0 55%,#fff6d8 100%)"},
   {id:"campo", nome:"Campo", bg:"linear-gradient(180deg,#d7f0ff 0%,#eaf7e3 55%,#cdeeb0 100%)"},
-  {id:"cidade", nome:"Cidade", bg:"linear-gradient(180deg,#dbe6f5 0%,#e9edf3 55%,#cfd8e6 100%)"},
+  {id:"cidade", nome:"Cidade", bg:"linear-gradient(180deg,#1b2440 0%,#2d3a5c 55%,#4a3a5a 100%)"},
   {id:"deserto", nome:"Deserto", bg:"linear-gradient(180deg,#ffe9c7 0%,#ffdca3 55%,#f3c178 100%)"}
 ];
-function ambienteAtual(){ return AMBIENTES[Math.floor(coposHoje()/3) % AMBIENTES.length]; }
+function ambientePorHora(hr){
+  if(hr >= 5 && hr < 11) return AMBIENTES.find(a=>a.id==="deserto");
+  if(hr >= 11 && hr < 15) return AMBIENTES.find(a=>a.id==="praia");
+  if(hr >= 15 && hr < 20) return AMBIENTES.find(a=>a.id==="campo");
+  return AMBIENTES.find(a=>a.id==="cidade");
+}
+function ambienteAtual(){ return ambientePorHora(new Date().getHours()); }
 function aplicarFundoAmbiente(){ document.body.style.background = ambienteAtual().bg; }
 function atualizarUI(){
   document.getElementById("numHoje").textContent = coposHoje();
