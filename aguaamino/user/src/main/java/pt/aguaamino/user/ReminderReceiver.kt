@@ -127,7 +127,13 @@ class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            agendar(ctx); agendarBrincar(ctx); agendarRefeicoes(ctx); return
+            agendar(ctx); agendarBrincar(ctx); agendarRefeicoes(ctx)
+            val semPermissaoPassos = android.os.Build.VERSION.SDK_INT >= 29 &&
+                ctx.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!semPermissaoPassos) {
+                androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, StepCounterService::class.java))
+            }
+            return
         }
         val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
         val refeicao = intent.action == ACTION_REFEICAO

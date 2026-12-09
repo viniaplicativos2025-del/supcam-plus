@@ -59,9 +59,19 @@ class MainActivity : Activity() {
         ReminderReceiver.agendar(this)
         ReminderReceiver.agendarBrincar(this)
         ReminderReceiver.agendarRefeicoes(this)
+        startStepService()
+        if (Build.VERSION.SDK_INT >= 29 && !hasActivityRecognition()) requestPermissions(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), 2)
     }
 
     private fun hasLoc() = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun hasActivityRecognition() =
+        Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+
+    private fun startStepService() {
+        if (Build.VERSION.SDK_INT < 29 || hasActivityRecognition()) {
+            ContextCompat.startForegroundService(this, Intent(this, StepCounterService::class.java))
+        }
+    }
 
     private fun askPerms() {
         val p = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -71,6 +81,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == 2) { startStepService(); return }
         val ok = hasLoc()
         geoCb?.invoke(geoOrigin, ok, false); geoCb = null
         val uid = pendingUid; pendingUid = null
@@ -91,6 +102,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getKm(dia: String): Double =
             getSharedPreferences("aa", MODE_PRIVATE).getFloat("km_$dia", 0f).toDouble()
         @JavascriptInterface fun isTracking(): Boolean = TrackService.running
+        @JavascriptInterface fun getPassos(dia: String): Double =
+            getSharedPreferences("aa", MODE_PRIVATE).getFloat("passos_$dia", -1f).toDouble()
         @JavascriptInterface fun getPontos(dia: String): String =
             getSharedPreferences("aa", MODE_PRIVATE).getString("pontos_$dia", "[]") ?: "[]"
         @JavascriptInterface fun getLembretes(): String {

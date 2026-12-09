@@ -767,7 +767,15 @@ function tentarOutraVez(){
   document.getElementById("miniFechar").style.display = "none";
   renderMiniJogo();
 }
-function passosHoje(){ return Math.round(kmHoje()*1000/0.75); }
+function passosHoje(){
+  if(window.Android && typeof Android.getPassos === "function"){
+    try{
+      const p = Android.getPassos(hoje());
+      if(p >= 0) return Math.round(p);
+    }catch(e){}
+  }
+  return Math.round(kmHoje()*1000/0.75);
+}
 function passosTotal(){ return Math.round(kmTotal()*1000/0.75); }
 function caloriasHoje(){ return Math.round(kmHoje() * (cfg.peso || 70) * 1.036); }
 const AMBIENTES = [
