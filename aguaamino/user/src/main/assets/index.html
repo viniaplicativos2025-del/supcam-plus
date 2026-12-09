@@ -343,6 +343,16 @@ button.pulsa{animation:pl 1s infinite}
         <rect x="41" y="122" width="16" height="78" rx="8"/>
         <rect x="63" y="122" width="16" height="78" rx="8"/>
       </g>
+      <path id="bicepE" d="M28,76 Q33,82 28,88" stroke="#0003" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path id="bicepD" d="M92,76 Q87,82 92,88" stroke="#0003" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line id="absA" x1="48" y1="93" x2="72" y2="93" stroke="#0003" stroke-width="2" stroke-linecap="round"/>
+      <line id="absB" x1="50" y1="105" x2="70" y2="105" stroke="#0003" stroke-width="2" stroke-linecap="round"/>
+      <path id="roupaTop" d="M34,50 L86,50 L86,78 Q60,91 34,78 Z" fill="#1d6fe0"/>
+      <rect id="roupaShorts" x="37" y="120" width="52" height="28" rx="12" fill="#1d6fe0"/>
+      <rect id="tenisE" x="38" y="199" width="21" height="9" rx="4" fill="#1d6fe0"/>
+      <rect id="tenisD" x="60" y="199" width="21" height="9" rx="4" fill="#1d6fe0"/>
+      <rect x="38" y="204" width="21" height="3.5" rx="1.5" fill="#fff"/>
+      <rect x="60" y="204" width="21" height="3.5" rx="1.5" fill="#fff"/>
       <ellipse id="orelhaE" cx="39" cy="32" rx="4" ry="6.5" fill="#f3c9a3" stroke="#c7d3e0" stroke-width="1.5"/>
       <ellipse id="orelhaD" cx="81" cy="32" rx="4" ry="6.5" fill="#f3c9a3" stroke="#c7d3e0" stroke-width="1.5"/>
       <ellipse id="corpoCabeca" cx="60" cy="31" rx="19" ry="22" fill="#f3c9a3" stroke="#c7d3e0" stroke-width="2"/>
@@ -352,6 +362,7 @@ button.pulsa{animation:pl 1s infinite}
         <circle cx="42" cy="21" r="7"/><circle cx="52" cy="12" r="8"/><circle cx="64" cy="10" r="8.5"/>
         <circle cx="76" cy="13" r="7.5"/><circle cx="84" cy="23" r="6.5"/><circle cx="37" cy="29" r="6"/>
       </g>
+      <rect id="bandana" x="41" y="17" width="38" height="7" rx="3.5" fill="#1d6fe0"/>
       <path id="sobrE" d="M49,26 Q53,23 57,25" stroke="#4a3324" stroke-width="2" fill="none" stroke-linecap="round"/>
       <path id="sobrD" d="M63,25 Q67,23 71,26" stroke="#4a3324" stroke-width="2" fill="none" stroke-linecap="round"/>
       <circle cx="53" cy="33" r="2" fill="#223246"/><circle cx="67" cy="33" r="2" fill="#223246"/>
@@ -908,12 +919,12 @@ let cfg = Object.assign({meta:2000, ml:250, avatar:"h1", pet:"nenhum",
   JSON.parse(localStorage.getItem("aa_cfg") || "{}"));
 let registosComida = JSON.parse(localStorage.getItem("aa_comida") || "[]");
 const AVATARES = [
-  {id:"h1", nome:"Clássico", emoji:"👨🏼", pele:"#f3c9a3", cabeloCor:"#4a3324", cabelo:"curto"},
-  {id:"h2", nome:"Moderno", emoji:"👨🏾‍🦱", pele:"#c98a5c", cabeloCor:"#1a1a1a", cabelo:"cacheado"},
-  {id:"h3", nome:"Loiro", emoji:"👱‍♂️", pele:"#f6d7b0", cabeloCor:"#e8c165", cabelo:"curto"},
-  {id:"m1", nome:"Liso", emoji:"👩🏼", pele:"#f3c9a3", cabeloCor:"#4a3324", cabelo:"longo"},
-  {id:"m2", nome:"Cacheada", emoji:"👩🏾‍🦱", pele:"#c98a5c", cabeloCor:"#1a1a1a", cabelo:"cacheado"},
-  {id:"m3", nome:"Loira", emoji:"👱‍♀️", pele:"#f6d7b0", cabeloCor:"#e8c165", cabelo:"longo"}
+  {id:"h1", nome:"Clássico", emoji:"👨🏼", pele:"#f3c9a3", cabeloCor:"#4a3324", cabelo:"curto", roupa:"#1d6fe0"},
+  {id:"h2", nome:"Moderno", emoji:"👨🏾‍🦱", pele:"#c98a5c", cabeloCor:"#1a1a1a", cabelo:"cacheado", roupa:"#17c3b2"},
+  {id:"h3", nome:"Loiro", emoji:"👱‍♂️", pele:"#f6d7b0", cabeloCor:"#e8c165", cabelo:"curto", roupa:"#ef4444"},
+  {id:"m1", nome:"Liso", emoji:"👩🏼", pele:"#f3c9a3", cabeloCor:"#4a3324", cabelo:"longo", roupa:"#ec4899"},
+  {id:"m2", nome:"Cacheada", emoji:"👩🏾‍🦱", pele:"#c98a5c", cabeloCor:"#1a1a1a", cabelo:"cacheado", roupa:"#a855f7"},
+  {id:"m3", nome:"Loira", emoji:"👱‍♀️", pele:"#f6d7b0", cabeloCor:"#e8c165", cabelo:"longo", roupa:"#f59e0b"}
 ];
 const PET_SVG = {
   cao: '<ellipse cx="138" cy="196" rx="24" ry="15" fill="#c98a52"/><circle cx="118" cy="178" r="14" fill="#c98a52"/>'
@@ -1052,6 +1063,11 @@ function corpoRender(){
   if(ancaE){ ancaE.setAttribute("width", fem ? 9 : 0); ancaE.setAttribute("x", fem ? 25 : 28); }
   if(ancaD){ ancaD.setAttribute("width", fem ? 9 : 0); ancaD.setAttribute("x", fem ? 87 : 90); }
   ["sobrE","sobrD"].forEach(id=>{ const e = document.getElementById(id); if(e) e.setAttribute("stroke", av.cabeloCor); });
+  ["roupaTop","roupaShorts","tenisE","tenisD","bandana"].forEach(id=>{
+    const e = document.getElementById(id); if(e) e.setAttribute("fill", av.roupa);
+  });
+  const roupaTop = document.getElementById("roupaTop");
+  if(roupaTop) roupaTop.setAttribute("d", fem ? "M38,50 L82,50 L82,68 Q60,76 38,68 Z" : "M34,50 L86,50 L86,78 Q60,91 34,78 Z");
   ["cabeloCurto","cabeloLongo","cabeloCacheado"].forEach(cid=>{
     const g = document.getElementById(cid);
     if(!g) return;
