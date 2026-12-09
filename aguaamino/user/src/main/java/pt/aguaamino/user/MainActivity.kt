@@ -90,6 +90,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getKm(dia: String): Double =
             getSharedPreferences("aa", MODE_PRIVATE).getFloat("km_$dia", 0f).toDouble()
         @JavascriptInterface fun isTracking(): Boolean = TrackService.running
+        @JavascriptInterface fun getPontos(dia: String): String =
+            getSharedPreferences("aa", MODE_PRIVATE).getString("pontos_$dia", "[]") ?: "[]"
         @JavascriptInterface fun getLembretes(): String {
             val p = getSharedPreferences("aa", MODE_PRIVATE)
             return org.json.JSONObject()

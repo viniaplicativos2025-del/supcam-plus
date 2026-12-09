@@ -6,10 +6,15 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import org.json.JSONArray
@@ -21,24 +26,76 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class TrackService : Service(), LocationListener {
+class TrackService : Service(), LocationListener, SensorEventListener {
     companion object {
         @Volatile var running = false
         const val SB_URL = "https://xomajezlwlbprcvrzdum.supabase.co"
         const val SB_KEY = "sb_publishable_Ki_Iwrl8GDkznUFxU6JgJQ_k4w428zO"
+        const val IDLE_MS = 8000L
+        const val MAX_PONTOS_GUARDADOS = 4000
     }
 
     private lateinit var lm: LocationManager
+    private lateinit var sm: SensorManager
+    private var acel: Sensor? = null
     private val buf = ArrayList<Triple<Double, Double, Long>>()
     private var last: Location? = null
     private val io = Executors.newSingleThreadExecutor()
     private var uid: String? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var ultMovimento = 0L
+    private var gpsAtivo = false
+    private val verificarParado = object : Runnable {
+        override fun run() {
+            if (gpsAtivo && System.currentTimeMillis() - ultMovimento > IDLE_MS) pausarGPS()
+            handler.postDelayed(this, 2000L)
+        }
+    }
 
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        sm = getSystemService(SENSOR_SERVICE) as SensorManager
+        acel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    }
+
+    override fun onSensorChanged(e: SensorEvent) {
+        val mag = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
+        if (Math.abs(mag - 9.8) > 1.8) {
+            ultMovimento = System.currentTimeMillis()
+            if (!gpsAtivo) retomarGPS()
+        }
+    }
+    override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+
+    private fun retomarGPS() {
+        if (gpsAtivo) return
+        gpsAtivo = true
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000L, 3f, this, Looper.getMainLooper())
+        } catch (e: SecurityException) {}
+    }
+    private fun pausarGPS() {
+        if (!gpsAtivo) return
+        gpsAtivo = false
+        lm.removeUpdates(this)
+    }
+
+    private fun guardarPonto(lat: Double, lon: Double) {
+        val p = getSharedPreferences("aa", MODE_PRIVATE)
+        val dia = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val chave = "pontos_$dia"
+        val arr = try { JSONArray(p.getString(chave, "[]")) } catch (e: Exception) { JSONArray() }
+        arr.put(JSONObject().put("lat", lat).put("lon", lon))
+        val recortado = if (arr.length() > MAX_PONTOS_GUARDADOS) {
+            val novo = JSONArray()
+            for (idx in (arr.length() - MAX_PONTOS_GUARDADOS) until arr.length()) novo.put(arr.get(idx))
+            novo
+        } else arr
+        p.edit().putString(chave, recortado.toString()).apply()
     }
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
@@ -54,9 +111,12 @@ class TrackService : Service(), LocationListener {
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         else startForeground(1, n)
         if (!running) {
+            ultMovimento = System.currentTimeMillis()
             try {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000L, 3f, this, Looper.getMainLooper())
+                retomarGPS()
             } catch (e: SecurityException) { stopSelf(); return START_NOT_STICKY }
+            acel?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            handler.postDelayed(verificarParado, 2000L)
             running = true
         }
         return START_STICKY
@@ -74,6 +134,7 @@ class TrackService : Service(), LocationListener {
         }
         last = loc
         synchronized(buf) { buf.add(Triple(loc.latitude, loc.longitude, System.currentTimeMillis())) }
+        guardarPonto(loc.latitude, loc.longitude)
         if (synchronized(buf) { buf.size } >= 5) flush()
     }
 
@@ -108,6 +169,8 @@ class TrackService : Service(), LocationListener {
     override fun onDestroy() {
         running = false
         lm.removeUpdates(this)
+        sm.unregisterListener(this)
+        handler.removeCallbacks(verificarParado)
         flush()
         io.shutdown()
         super.onDestroy()
