@@ -152,19 +152,23 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
 
 .corpo-linha{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px}
 .corpo-wrap{
-  text-align:center;margin:0;perspective:700px;position:relative;
-  padding:6px 0 10px;
+  text-align:center;margin:0;position:relative;padding:4px 0 6px;
 }
-.corpo-wrap::before{
-  content:"";position:absolute;left:50%;bottom:0;width:150px;height:40px;
-  transform:translateX(-50%) rotate(-6deg);border-radius:50%;
-  background:radial-gradient(ellipse at center,rgba(20,60,80,.30) 0%,rgba(20,60,80,0) 70%);
-  filter:blur(1px);
+.avatar-ring{
+  width:140px;height:140px;border-radius:50%;margin:0 auto;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--brand) calc(var(--pct,0)*1%),#e3eef5 0);
+  box-shadow:0 6px 18px rgba(20,60,80,.18);
+  transition:background 1s ease;
 }
-#corpoSvg{
-  width:180px;height:auto;transform:rotateX(16deg) rotateY(-26deg);
-  transform-style:preserve-3d;
-  filter:drop-shadow(10px 16px 8px rgba(20,60,80,.32));
+.avatar-ring::before{
+  content:"";position:absolute;inset:9px;border-radius:50%;
+  background:#fff;box-shadow:inset 0 2px 6px rgba(20,60,80,.12);
+}
+.avatar-emoji{position:relative;font-size:72px;line-height:1;z-index:1}
+.pet-emoji{
+  position:absolute;right:2px;bottom:4px;font-size:34px;
+  background:#fff;border-radius:50%;padding:2px 4px;box-shadow:0 2px 6px rgba(20,60,80,.2);
 }
 .widget-stats{display:flex;flex-direction:column;gap:8px}
 .widget-item{
@@ -355,87 +359,10 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
 <section id="ecraApp">
   <div class="corpo-linha">
   <div class="corpo-wrap">
-    <svg id="corpoSvg" viewBox="0 0 170 220" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <clipPath id="bodyClip">
-          <rect x="27" y="58" width="13" height="58" rx="6.5"/>
-          <rect x="80" y="58" width="13" height="58" rx="6.5"/>
-          <rect x="35" y="50" width="50" height="78" rx="20"/>
-          <rect x="41" y="122" width="16" height="78" rx="8"/>
-          <rect x="63" y="122" width="16" height="78" rx="8"/>
-        </clipPath>
-        <linearGradient id="aguaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#7dc4ff"/>
-          <stop offset="1" stop-color="#1d6fe0"/>
-        </linearGradient>
-        <radialGradient id="peleBrilho" cx="0.35" cy="0.2" r="0.8">
-          <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
-          <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="faceGrad" cx="0.38" cy="0.3" r="0.85">
-          <stop id="faceGradA" offset="0" stop-color="#ffe4c4"/>
-          <stop id="faceGradB" offset="1" stop-color="#f3c9a3"/>
-        </radialGradient>
-        <linearGradient id="hairGrad" x1="0" y1="0" x2="0.3" y2="1">
-          <stop id="hairGradA" offset="0" stop-color="#5a4433"/>
-          <stop id="hairGradB" offset="1" stop-color="#3a2a1c"/>
-        </linearGradient>
-      </defs>
-      <g id="petAnimal"></g>
-      <ellipse cx="60" cy="214" rx="36" ry="5" fill="#000" opacity="0.07"/>
-      <g id="corpoPele" fill="#eef3f9">
-        <rect id="ombroE" x="24" y="54" width="0" height="16" rx="6"/>
-        <rect id="ombroD" x="86" y="54" width="0" height="16" rx="6"/>
-        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="35" y="50" width="50" height="78" rx="20"/>
-        <rect id="ancaE" x="28" y="116" width="0" height="14" rx="6"/>
-        <rect id="ancaD" x="90" y="116" width="0" height="14" rx="6"/>
-        <rect x="41" y="122" width="16" height="78" rx="8"/>
-        <rect x="63" y="122" width="16" height="78" rx="8"/>
-        <rect id="corpoPescoco" x="52" y="42" width="16" height="13"/>
-      </g>
-      <rect x="20" y="42" width="80" height="158" fill="url(#peleBrilho)" clip-path="url(#bodyClip)"/>
-      <rect id="corpoAgua" x="20" y="200" width="80" height="0" fill="url(#aguaGrad)" opacity="0.88" clip-path="url(#bodyClip)"/>
-      <g fill="none" stroke="#c7d3e0" stroke-width="2">
-        <rect x="27" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="80" y="58" width="13" height="58" rx="6.5"/>
-        <rect x="35" y="50" width="50" height="78" rx="20"/>
-        <rect x="41" y="122" width="16" height="78" rx="8"/>
-        <rect x="63" y="122" width="16" height="78" rx="8"/>
-      </g>
-      <path id="bicepE" d="M28,76 Q33,82 28,88" stroke="#0003" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path id="bicepD" d="M92,76 Q87,82 92,88" stroke="#0003" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <line id="absA" x1="48" y1="93" x2="72" y2="93" stroke="#0003" stroke-width="2" stroke-linecap="round"/>
-      <line id="absB" x1="50" y1="105" x2="70" y2="105" stroke="#0003" stroke-width="2" stroke-linecap="round"/>
-      <path id="roupaTop" d="M34,50 L86,50 L86,78 Q60,91 34,78 Z" fill="#1d6fe0"/>
-      <rect id="roupaShorts" x="37" y="120" width="52" height="28" rx="12" fill="#1d6fe0"/>
-      <rect id="tenisE" x="38" y="199" width="21" height="9" rx="4" fill="#1d6fe0"/>
-      <rect id="tenisD" x="60" y="199" width="21" height="9" rx="4" fill="#1d6fe0"/>
-      <rect x="38" y="204" width="21" height="3.5" rx="1.5" fill="#fff"/>
-      <rect x="60" y="204" width="21" height="3.5" rx="1.5" fill="#fff"/>
-      <ellipse id="orelhaE" cx="37" cy="33" rx="4.5" ry="7" fill="#f3c9a3" stroke="#0002" stroke-width="1"/>
-      <ellipse id="orelhaD" cx="83" cy="33" rx="4.5" ry="7" fill="#f3c9a3" stroke="#0002" stroke-width="1"/>
-      <ellipse id="corpoCabeca" cx="60" cy="32" rx="23" ry="25" fill="url(#faceGrad)" stroke="#0001" stroke-width="1.5"/>
-      <ellipse cx="46" cy="36" rx="6.5" ry="4.5" fill="#ff9f8a" opacity="0.38"/>
-      <ellipse cx="74" cy="36" rx="6.5" ry="4.5" fill="#ff9f8a" opacity="0.38"/>
-      <path id="cabeloCurto" d="M35,27 Q60,4 85,27 Q86,13 60,10 Q34,13 35,27 Z" fill="url(#hairGrad)"/>
-      <path id="cabeloLongo" d="M33,25 Q60,0 87,25 L91,60 Q81,40 78,28 Q60,42 42,28 Q39,40 29,60 Z" fill="url(#hairGrad)" style="display:none"/>
-      <g id="cabeloCacheado" fill="url(#hairGrad)" style="display:none">
-        <circle cx="40" cy="23" r="8"/><circle cx="52" cy="11" r="9"/><circle cx="66" cy="9" r="9.5"/>
-        <circle cx="80" cy="13" r="8.5"/><circle cx="88" cy="25" r="7.5"/><circle cx="33" cy="32" r="7"/>
-      </g>
-      <ellipse cx="52" cy="14" rx="10" ry="5" fill="#fff" opacity="0.2"/>
-      <rect id="bandana" x="38" y="16" width="44" height="8" rx="4" fill="#1d6fe0"/>
-      <path id="sobrE" d="M46,24 Q52,20 58,23" stroke="#4a3324" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path id="sobrD" d="M62,23 Q68,20 74,24" stroke="#4a3324" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <ellipse cx="51" cy="34" rx="5.5" ry="6.5" fill="#fff"/>
-      <ellipse cx="69" cy="34" rx="5.5" ry="6.5" fill="#fff"/>
-      <circle cx="52" cy="35" r="3.4" fill="#2b3a4a"/><circle cx="70" cy="35" r="3.4" fill="#2b3a4a"/>
-      <circle cx="53.2" cy="33.5" r="1.1" fill="#fff"/><circle cx="71.2" cy="33.5" r="1.1" fill="#fff"/>
-      <path d="M60,38 L58,44 L61,45.5" stroke="#d99a66" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <path d="M53,48 Q60,54 67,48" stroke="#a65a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    </svg>
+    <div class="avatar-ring" id="avatarRing">
+      <div class="avatar-emoji" id="avatarEmoji">🙂</div>
+      <div class="pet-emoji" id="petEmoji"></div>
+    </div>
     <div id="aguaPct">0%</div>
   </div>
   <div class="widget-stats">
@@ -1156,45 +1083,16 @@ function comerRefeicao(i){
   falar(jogoDesbloqueado() ? "🎮 Jogo desbloqueado! Já podes jogar. 🎉" : "🍽️ Refeição registada! " + refeicoesFeitasHoje() + "/" + cfg.refeicoesHoras.length + " hoje.");
   if(refeicoesFeitasHoje() % 2 === 0){ setTimeout(()=>abrirMiniJogo("refeicao"), 900); }
 }
+const PET_EMOJI = {cao:"🐶", gato:"🐱", outro:"🐰", nenhum:""};
 function corpoRender(){
   if(!pet) return;
   const pct = Math.max(0, Math.min(100, pet.sede));
-  const h = 150*pct/100, y = 200-h;
-  const fill = document.getElementById("corpoAgua");
-  if(fill){ fill.setAttribute("y", y); fill.setAttribute("height", h); }
   const el = document.getElementById("aguaPct"); if(el) el.textContent = Math.round(pct) + "%";
+  const ring = document.getElementById("avatarRing"); if(ring) ring.style.setProperty("--pct", pct);
   const av = AVATARES.find(a=>a.id === cfg.avatar) || AVATARES[0];
-  const fem = av.id.charAt(0) === "m";
-  const pele = document.getElementById("corpoPele");
-  if(pele) pele.setAttribute("fill", av.pele);
-  ["orelhaE","orelhaD"].forEach(id=>{
-    const e = document.getElementById(id); if(e) e.setAttribute("fill", av.pele);
-  });
-  const fgA = document.getElementById("faceGradA"), fgB = document.getElementById("faceGradB");
-  if(fgA) fgA.setAttribute("stop-color", tonalizar(av.pele, 18));
-  if(fgB) fgB.setAttribute("stop-color", av.pele);
-  const ombroE = document.getElementById("ombroE"), ombroD = document.getElementById("ombroD");
-  if(ombroE){ ombroE.setAttribute("width", fem ? 5 : 11); ombroE.setAttribute("x", fem ? 29 : 24); }
-  if(ombroD){ ombroD.setAttribute("width", fem ? 5 : 11); ombroD.setAttribute("x", fem ? 86 : 85); }
-  const ancaE = document.getElementById("ancaE"), ancaD = document.getElementById("ancaD");
-  if(ancaE){ ancaE.setAttribute("width", fem ? 9 : 0); ancaE.setAttribute("x", fem ? 25 : 28); }
-  if(ancaD){ ancaD.setAttribute("width", fem ? 9 : 0); ancaD.setAttribute("x", fem ? 87 : 90); }
-  ["sobrE","sobrD"].forEach(id=>{ const e = document.getElementById(id); if(e) e.setAttribute("stroke", av.cabeloCor); });
-  ["roupaTop","roupaShorts","tenisE","tenisD","bandana"].forEach(id=>{
-    const e = document.getElementById(id); if(e) e.setAttribute("fill", av.roupa);
-  });
-  const roupaTop = document.getElementById("roupaTop");
-  if(roupaTop) roupaTop.setAttribute("d", fem ? "M38,50 L82,50 L82,68 Q60,76 38,68 Z" : "M34,50 L86,50 L86,78 Q60,91 34,78 Z");
-  ["cabeloCurto","cabeloLongo","cabeloCacheado"].forEach(cid=>{
-    const g = document.getElementById(cid);
-    if(!g) return;
-    g.style.display = (cid === "cabelo" + av.cabelo.charAt(0).toUpperCase() + av.cabelo.slice(1)) ? "block" : "none";
-  });
-  const hgA = document.getElementById("hairGradA"), hgB = document.getElementById("hairGradB");
-  if(hgA) hgA.setAttribute("stop-color", tonalizar(av.cabeloCor, 22));
-  if(hgB) hgB.setAttribute("stop-color", tonalizar(av.cabeloCor, -18));
-  const petEl = document.getElementById("petAnimal");
-  if(petEl) petEl.innerHTML = PET_SVG[cfg.pet] || "";
+  const avEmoji = document.getElementById("avatarEmoji"); if(avEmoji) avEmoji.textContent = av.emoji;
+  const petEl = document.getElementById("petEmoji");
+  if(petEl) petEl.textContent = PET_EMOJI[cfg.pet] || "";
   let h2 = "";
   cfg.refeicoesHoras.forEach((hr,i)=>{
     const feito = jaComeu(i);
