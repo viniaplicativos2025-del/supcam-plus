@@ -531,7 +531,7 @@ let registos = JSON.parse(localStorage.getItem("aa_reg") || "[]");
 let distancias = JSON.parse(localStorage.getItem("aa_dist") || "{}"); /* { "2026-12-08": 1.234 } */
 let uid = null, mapa = null, linhaP = null, legendaCtrl = null;
 let brincEventos = JSON.parse(localStorage.getItem("aa_brincloc") || "[]");
-let kmTimer = null;
+let kmTimer = null, _locTimerIniciado = false, parouNestaSessao = false;
 let aGravar = false, trackId = null, pts = [], enviados = 0, ultimaPos = null;
 let gpsLigado = false, ultMovimento = 0, verificarParadoId = null, movAtivo = false;
 
@@ -655,6 +655,7 @@ function mostrarApp(){
     rpc("agua_registar",{p_nome:u.nome,p_email:u.email}).catch(()=>{});
   }
   initMapa(); atualizarUI(); iniciarLembretes(); retomarNativo(); petStart(); autoPercurso(); aplicarPetAtivo(); sincRefeicoesNativo();
+  if(!_locTimerIniciado){ _locTimerIniciado = true; setInterval(()=>mostrarLocalizacaoAtual(false), 30000); }
 }
 
 /* ====== BEBER ÁGUA ====== */
@@ -864,6 +865,7 @@ function initMapa(){
   carregarRotaNativa();
   const ult = [...registos].reverse().find(r=>r.lat!=null);
   if(ult) mapa.setView([ult.lat,ult.lon],15);
+  mostrarLocalizacaoAtual(true);
   legendaCtrl = L.control({position:"bottomleft"});
   legendaCtrl.onAdd = function(){
     const div = L.DomUtil.create("div","legenda-mapa");
@@ -878,6 +880,21 @@ function initMapa(){
 function marcarNoMapa(lat,lon,txt){
   L.marker([lat,lon]).addTo(mapa).bindPopup(txt).openPopup();
   mapa.setView([lat,lon],16);
+}
+let marcadorAtual = null;
+function mostrarLocalizacaoAtual(centrar){
+  if(!mapa || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    p=>{
+      const lat = p.coords.latitude, lon = p.coords.longitude;
+      if(!mapa) return;
+      if(!marcadorAtual) marcadorAtual = L.circleMarker([lat,lon],{radius:8,color:"#1565c0",weight:3,fillColor:"#2196f3",fillOpacity:0.9}).addTo(mapa).bindPopup("📍 Estás aqui");
+      else marcadorAtual.setLatLng([lat,lon]);
+      if(centrar) mapa.setView([lat,lon],16);
+    },
+    ()=>{},
+    {enableHighAccuracy:false, timeout:10000, maximumAge:30000}
+  );
 }
 let _ultimoNPontos = -1;
 function carregarRotaNativa(){
@@ -904,7 +921,7 @@ function atualizarLegendaMapa(){
 
 /* ====== PERCURSO (com distância) ====== */
 function autoPercurso(){
-  if(aGravar || localStorage.getItem("aa_parou") === hoje()) return;
+  if(aGravar || parouNestaSessao) return;
   setTimeout(()=>{ if(!aGravar && uid) iniciarPercurso(); }, 2000);
 }
 function iniciarPercurso(){
@@ -1003,7 +1020,7 @@ function enviarPontos(){
 function pararPercurso(){
   if(!aGravar){ falar("Não estás a gravar nenhum percurso."); return; }
   aGravar = false;
-  localStorage.setItem("aa_parou", hoje());
+  parouNestaSessao = true;
   if(window.Android && typeof Android.stopTrack === "function"){
     Android.stopTrack();
     if(kmTimer){ clearInterval(kmTimer); kmTimer = null; }
@@ -1021,20 +1038,24 @@ function pararPercurso(){
 
 /* ====== RELATÓRIO (copos + distância) ====== */
 function verRelatorio(){
-  const dias = {};
+  const dias = {}, diasComida = {}, diasBrinc = {};
   registos.forEach(r => dias[r.data] = (dias[r.data]||0) + 1);
+  registosComida.forEach(r => diasComida[r.data] = (diasComida[r.data]||0) + 1);
+  registosBrinc.forEach(r => diasBrinc[r.data] = (diasBrinc[r.data]||0) + 1);
   const ks = Object.keys(dias).sort();
-  const todosDias = [...new Set([...ks, ...Object.keys(distancias)])].sort();
+  const todosDias = [...new Set([...ks, ...Object.keys(distancias), ...Object.keys(diasComida), ...Object.keys(diasBrinc)])].sort();
   let txt = "📊 Relatório de " + (u ? u.nome : "") + "\n\n";
   if(!todosDias.length) txt += "Ainda sem registos. Bora beber água! 💧";
   todosDias.forEach(d => {
-    const c = dias[d]||0, k = distancias[d]||0;
-    txt += d + "  " + "💧".repeat(Math.min(c,10)) + " " + c + " copos · 🚶 " + k.toFixed(2) + " km\n";
+    const c = dias[d]||0, k = distancias[d]||0, m = diasComida[d]||0, b = diasBrinc[d]||0;
+    txt += d + "  💧 " + c + " copos · 🚶 " + k.toFixed(2) + " km · 🍽️ " + m + " refeições · 🐾 " + b + " brincadeiras\n";
   });
   txt += "\n💧 Total: " + registos.length + " copos";
   txt += "\n🚶 Distância total: " + kmTotal().toFixed(2) + " km";
   txt += "\n🚶 Distância hoje: " + kmHoje().toFixed(2) + " km";
   txt += "\n🥤 Hoje: " + mlHoje() + " ml (meta " + cfg.meta + " ml)";
+  txt += "\n🍽️ Total de refeições: " + registosComida.length;
+  txt += "\n🐾 Total de brincadeiras: " + registosBrinc.length;
   if(ks.length) txt += "\n🏆 Melhor dia (copos): " + Math.max(...ks.map(d=>dias[d]));
   const ult = [...registos].reverse().find(r=>r.lat!=null);
   txt += "\n📍 Último local: " + (ult ? ult.lat.toFixed(5)+", "+ult.lon.toFixed(5) : "—");
@@ -1547,10 +1568,13 @@ function fazerFesta(){
 }
 const BRINC_META = 5;
 let brincadeiras = JSON.parse(localStorage.getItem("aa_brinc") || "null") || {data: hoje(), count: 0};
+let registosBrinc = JSON.parse(localStorage.getItem("aa_brinc_hist") || "[]");
 function registarBrincadeira(){
   if(brincadeiras.data !== hoje()) brincadeiras = {data: hoje(), count: 0};
   brincadeiras.count++;
   localStorage.setItem("aa_brinc", JSON.stringify(brincadeiras));
+  registosBrinc.push({data:hoje(), ts:Date.now()});
+  localStorage.setItem("aa_brinc_hist", JSON.stringify(registosBrinc));
   atualizarBrincadeiras();
   if(uid && navigator.geolocation){
     navigator.geolocation.getCurrentPosition(
