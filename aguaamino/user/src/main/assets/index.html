@@ -61,6 +61,14 @@ button.small:active{box-shadow:0 1px 0 var(--line)}
 button.bicho{background:var(--accent);color:#0c1420;box-shadow:0 4px 0 rgba(0,0,0,.2),0 6px 14px rgba(20,60,80,.18)}
 button.pulsa{animation:pl 1s infinite}
 @keyframes pl{50%{transform:scale(1.035)}}
+button.destaque{
+  font-size:20px;padding:20px 18px;border-radius:20px;
+  background:linear-gradient(180deg,#22e0c9,var(--brand));
+  box-shadow:0 6px 0 var(--brand-dark),0 10px 22px rgba(23,195,178,.4);
+  animation:destaquePulsa 1.8s ease-in-out infinite;
+}
+button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-dark),0 4px 10px rgba(23,195,178,.3)}
+@keyframes destaquePulsa{0%,100%{transform:scale(1);box-shadow:0 6px 0 var(--brand-dark),0 10px 22px rgba(23,195,178,.4)}50%{transform:scale(1.03);box-shadow:0 6px 0 var(--brand-dark),0 14px 30px rgba(23,195,178,.55)}}
 
 #fala{
   position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;
@@ -404,7 +412,7 @@ button.pulsa{animation:pl 1s infinite}
     <span class="stat">IMC<b id="imcVal">—</b></span>
   </div>
   <div id="copos"></div>
-  <button onclick="beberAgua()">💧 Bebi água!</button>
+  <button class="destaque" onclick="beberAgua()">💧 Bebi água!</button>
   <div class="chips">
     <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar</button>
   </div>
