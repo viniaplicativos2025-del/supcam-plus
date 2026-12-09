@@ -151,7 +151,21 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
 #colecao{font-size:17px;min-height:22px;margin-top:6px;text-align:center;letter-spacing:2px}
 
 .corpo-linha{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px}
-.corpo-wrap{text-align:center;margin:0}
+.corpo-wrap{
+  text-align:center;margin:0;perspective:700px;position:relative;
+  padding:6px 0 10px;
+}
+.corpo-wrap::before{
+  content:"";position:absolute;left:50%;bottom:4px;width:120px;height:34px;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(20,60,80,.22) 0%,rgba(20,60,80,0) 72%);
+  filter:blur(1px);
+}
+#corpoSvg{
+  width:180px;height:auto;transform:rotateX(10deg) rotateY(-16deg);
+  transform-style:preserve-3d;
+  filter:drop-shadow(6px 10px 6px rgba(20,60,80,.28));
+}
 .widget-stats{display:flex;flex-direction:column;gap:8px}
 .widget-item{
   background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;
