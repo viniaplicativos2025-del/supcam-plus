@@ -223,8 +223,15 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
   border-radius:14px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;
 }
 .stat b{display:block;font-family:'Baloo 2';font-size:17px;color:var(--text);font-weight:700}
-#copos{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:8px 0}
-.copo{font-size:24px}
+#copos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 0}
+.copo{font-size:28px;transition:transform .25s ease}
+.copo.cheio{transform:scale(1.08)}
+.copos-card{
+  background:var(--card);border-radius:20px;padding:12px 14px 14px;margin:10px 0 2px;
+  box-shadow:0 2px 10px rgba(20,60,80,.1);
+}
+.copos-top{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px}
+.copos-top span#coposLabel{color:var(--muted);font-size:12px}
 .hidro-card{
   background:var(--card);border-radius:20px;padding:14px 16px;margin:10px 0;
   box-shadow:0 2px 10px rgba(20,60,80,.1);
@@ -373,6 +380,10 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
   <div id="refeicoesRow" class="refeicoes-row"></div>
   <div id="refeicoesResumo"></div>
   <button class="destaque" onclick="beberAgua()">💧 Bebi água!</button>
+  <div class="copos-card">
+    <div class="copos-top"><span>🥤 Copos de hoje</span><span id="coposLabel">0/8</span></div>
+    <div id="copos"></div>
+  </div>
   <div id="fala"></div>
   <div class="chips">
     <button class="small" onclick="fazerFestas()">🤗 Festas (abana!)</button>
@@ -382,6 +393,11 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
     <div class="hidro-top"><span>💧 Hidratação diária</span><span class="hidro-meta">Meta <b id="hidroMetaL">2,0</b> L</span></div>
     <div class="hidro-val"><b id="hidroL">0,0</b> L <span id="hidroPct">(0%)</span></div>
     <div class="hidro-bar"><div class="hidro-fill" id="hidroFill" style="width:0%"></div></div>
+  </div>
+  <div class="hidro-card">
+    <div class="hidro-top"><span>🐾 Brincadeiras com <span id="brincPetNome">o pet</span></span><span class="hidro-meta">Meta <b id="brincMeta">5</b>/dia</span></div>
+    <div class="hidro-val"><b id="brincVal">0</b> <span>hoje</span></div>
+    <div class="hidro-bar"><div class="hidro-fill" id="brincFill" style="width:0%;background:linear-gradient(90deg,#ffb26b,#ff6b6b)"></div></div>
   </div>
   <div class="stat-cards">
     <div class="stat-card sc-passos"><span class="ic">👣</span>Passos<b id="passosHoje">0</b></div>
@@ -395,7 +411,6 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
     <span class="stat">km <b id="kmHoje">0.00</b></span>
     <span class="stat">Passos totais<b id="passosTotal">0</b></span>
   </div>
-  <div id="copos"></div>
   <div class="chips">
     <button class="alt" id="btnStart" onclick="iniciarPercurso()">🚶 Começar</button>
   </div>
@@ -772,8 +787,11 @@ function atualizarUI(){
   const hidroPct = document.getElementById("hidroPct"); if(hidroPct) hidroPct.textContent = "(" + pct + "%)";
   const hidroFill = document.getElementById("hidroFill"); if(hidroFill) hidroFill.style.width = pct + "%";
   let h = ""; const n = Math.max(copoMeta(), coposHoje());
-  for(let i=0;i<n;i++) h += `<span class="copo">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
+  for(let i=0;i<n;i++) h += `<span class="copo${i<coposHoje()?" cheio":""}">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
   document.getElementById("copos").innerHTML = h;
+  const coposLabel = document.getElementById("coposLabel");
+  if(coposLabel) coposLabel.textContent = coposHoje() + "/" + copoMeta();
+  atualizarBrincadeiras();
   aplicarFundoAmbiente();
   if(passosHoje() >= 5000 && pet && pet.passosSurpresaDia !== hoje()){
     pet.passosSurpresaDia = hoje(); guardarPet();
@@ -1393,7 +1411,23 @@ function fazerFesta(){
   const agora = Date.now();
   if(agora - ultFesta < 1200) return;
   ultFesta = agora; pet.feliz = Math.min(100, pet.feliz + 4); guardarPet(); petRender();
+  registarBrincadeira();
   chuva("💖", 8); falar(["Hihi! 🥰","Mais festinhas! 💕","Ronrom… ops, glu glu! 🐣"][Math.floor(Math.random()*3)]);
+}
+const BRINC_META = 5;
+let brincadeiras = JSON.parse(localStorage.getItem("aa_brinc") || "null") || {data: hoje(), count: 0};
+function registarBrincadeira(){
+  if(brincadeiras.data !== hoje()) brincadeiras = {data: hoje(), count: 0};
+  brincadeiras.count++;
+  localStorage.setItem("aa_brinc", JSON.stringify(brincadeiras));
+  atualizarBrincadeiras();
+}
+function atualizarBrincadeiras(){
+  if(brincadeiras.data !== hoje()) brincadeiras = {data: hoje(), count: 0};
+  const nomeEl = document.getElementById("brincPetNome"); if(nomeEl && pet) nomeEl.textContent = pet.nome;
+  const val = document.getElementById("brincVal"); if(val) val.textContent = brincadeiras.count;
+  const fill = document.getElementById("brincFill");
+  if(fill) fill.style.width = Math.max(0, Math.min(100, Math.round(brincadeiras.count/BRINC_META*100))) + "%";
 }
 
 /* ====== AMBIENTE AUTOMÁTICO (muda sozinho a cada 3 copos) ====== */
