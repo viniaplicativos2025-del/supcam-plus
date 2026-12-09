@@ -221,6 +221,26 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
 .stat b{display:block;font-family:'Baloo 2';font-size:17px;color:var(--text);font-weight:700}
 #copos{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:8px 0}
 .copo{font-size:24px}
+.hidro-card{
+  background:var(--card);border-radius:20px;padding:14px 16px;margin:10px 0;
+  box-shadow:0 2px 10px rgba(20,60,80,.1);
+}
+.hidro-top{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px;color:var(--text)}
+.hidro-meta{font-size:12px;color:var(--muted);font-weight:700}
+.hidro-val{font-family:'Baloo 2';font-size:26px;color:var(--text);margin:4px 0 2px}
+.hidro-val span{font-size:15px;color:var(--muted);font-weight:700;margin-left:6px}
+.hidro-bar{height:12px;border-radius:7px;background:#e3eef5;overflow:hidden;margin-top:6px}
+.hidro-fill{height:100%;border-radius:7px;background:linear-gradient(90deg,#49c8e8,var(--brand));transition:width .5s ease}
+.stat-cards{display:flex;gap:8px;margin:4px 0 10px}
+.stat-card{
+  flex:1 1 0;border-radius:16px;padding:10px 8px;text-align:center;
+  font-size:11px;color:var(--text);font-weight:700;
+}
+.stat-card .ic{font-size:17px;display:block;margin-bottom:2px}
+.stat-card b{display:block;font-family:'Baloo 2';font-size:17px;margin:2px 0}
+.stat-card.sc-passos{background:#def7e3}
+.stat-card.sc-cal{background:#fde7d8}
+.stat-card.sc-imc{background:#ece3fb}
 
 #mapa{height:230px;border-radius:20px;margin:14px 0;border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,60,80,.1)}
 
@@ -431,14 +451,22 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
     <button class="small" onclick="fazerFestas()">🤗 Festas (abana!)</button>
     <button class="small" onclick="abrirCfg()">⚙️ Definições</button>
   </div>
+  <div class="hidro-card">
+    <div class="hidro-top"><span>💧 Hidratação diária</span><span class="hidro-meta">Meta <b id="hidroMetaL">2,0</b> L</span></div>
+    <div class="hidro-val"><b id="hidroL">0,0</b> L <span id="hidroPct">(0%)</span></div>
+    <div class="hidro-bar"><div class="hidro-fill" id="hidroFill" style="width:0%"></div></div>
+  </div>
+  <div class="stat-cards">
+    <div class="stat-card sc-passos"><span class="ic">👣</span>Passos<b id="passosHoje">0</b></div>
+    <div class="stat-card sc-cal"><span class="ic">🔥</span>Calorias<b id="caloriasHojeVal">0</b></div>
+    <div class="stat-card sc-imc"><span class="ic">⚖️</span>IMC<b id="imcVal">—</b></div>
+  </div>
   <div class="stats">
     <span class="stat">Hoje<b id="numHoje">0</b></span>
     <span class="stat">ml <b id="mlHoje">0</b>/<b id="mlMeta">2000</b></span>
     <span class="stat">Total<b id="numTotal">0</b></span>
     <span class="stat">km <b id="kmHoje">0.00</b></span>
-    <span class="stat">Passos<b id="passosHoje">0</b></span>
     <span class="stat">Passos totais<b id="passosTotal">0</b></span>
-    <span class="stat">IMC<b id="imcVal">—</b></span>
   </div>
   <div id="copos"></div>
   <div class="chips">
@@ -810,6 +838,12 @@ function atualizarUI(){
   const widgetC = document.getElementById("widgetCal"); if(widgetC) widgetC.textContent = caloriasHoje();
   const imcEl = document.getElementById("imcVal");
   if(imcEl) imcEl.textContent = (cfg.altura && cfg.peso) ? imc(cfg.peso, cfg.altura).toFixed(1) : "—";
+  const calEl = document.getElementById("caloriasHojeVal"); if(calEl) calEl.textContent = caloriasHoje();
+  const mlH = mlHoje(), metaMl = cfg.meta || 2000, pct = Math.max(0, Math.min(100, Math.round(mlH/metaMl*100)));
+  const hidroL = document.getElementById("hidroL"); if(hidroL) hidroL.textContent = (mlH/1000).toFixed(1).replace(".",",");
+  const hidroMetaL = document.getElementById("hidroMetaL"); if(hidroMetaL) hidroMetaL.textContent = (metaMl/1000).toFixed(1).replace(".",",");
+  const hidroPct = document.getElementById("hidroPct"); if(hidroPct) hidroPct.textContent = "(" + pct + "%)";
+  const hidroFill = document.getElementById("hidroFill"); if(hidroFill) hidroFill.style.width = pct + "%";
   let h = ""; const n = Math.max(copoMeta(), coposHoje());
   for(let i=0;i<n;i++) h += `<span class="copo">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
   document.getElementById("copos").innerHTML = h;
