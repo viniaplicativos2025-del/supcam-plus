@@ -69,6 +69,12 @@ button.destaque{
 }
 button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-dark),0 4px 10px rgba(23,195,178,.3)}
 @keyframes destaquePulsa{0%,100%{transform:scale(1);box-shadow:0 6px 0 var(--brand-dark),0 10px 22px rgba(23,195,178,.4)}50%{transform:scale(1.03);box-shadow:0 6px 0 var(--brand-dark),0 14px 30px rgba(23,195,178,.55)}}
+button.destaque-pet{
+  width:100%;font-size:18px;padding:17px 16px;border-radius:20px;color:#3a1400;
+  background:linear-gradient(180deg,#ffb26b,#ff6b6b);
+  box-shadow:0 5px 0 #c14f2e,0 8px 18px rgba(255,107,107,.35);
+}
+button.destaque-pet:active{transform:translateY(3px);box-shadow:0 2px 0 #c14f2e,0 3px 8px rgba(255,107,107,.3)}
 
 #fala{
   position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;
@@ -399,8 +405,8 @@ button.destaque:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-
     <div id="copos"></div>
   </div>
   <div id="fala"></div>
+  <button class="destaque-pet" id="btnFestas" onclick="fazerFestas()">🤗 Brincar com o pet</button>
   <div class="chips">
-    <button class="small" id="btnFestas" onclick="fazerFestas()">🤗 Festas (abana!)</button>
     <button class="small" onclick="abrirCfg()">⚙️ Definições</button>
   </div>
   <div class="hidro-card">
@@ -1548,7 +1554,7 @@ function atualizarBrincadeiras(){
 function aplicarPetAtivo(){
   const ativo = cfg.petAtivo !== false;
   const petEl = document.getElementById("petEmoji"); if(petEl) petEl.style.display = ativo ? "block" : "none";
-  const btn = document.getElementById("btnFestas"); if(btn) btn.style.display = ativo ? "inline-block" : "none";
+  const btn = document.getElementById("btnFestas"); if(btn) btn.style.display = ativo ? "block" : "none";
   const card = document.getElementById("cardBrincadeiras"); if(card) card.style.display = ativo ? "block" : "none";
 }
 
