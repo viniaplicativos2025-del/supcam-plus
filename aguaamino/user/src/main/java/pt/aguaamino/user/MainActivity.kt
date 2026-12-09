@@ -59,6 +59,7 @@ class MainActivity : Activity() {
         ReminderReceiver.agendar(this)
         ReminderReceiver.agendarBrincar(this)
         ReminderReceiver.agendarRefeicoes(this)
+        ReminderReceiver.agendarComidaPet(this)
         startStepService()
         if (Build.VERSION.SDK_INT >= 29 && !hasActivityRecognition()) requestPermissions(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), 2)
     }
@@ -143,11 +144,23 @@ class MainActivity : Activity() {
                 .putBoolean("lembreteRefOn", on).putString("refeicoesHoras", horasCsv).apply()
             runOnUiThread { ReminderReceiver.agendarRefeicoes(this@MainActivity) }
         }
+        @JavascriptInterface fun getLembretesComidaPet(): String {
+            val p = getSharedPreferences("aa", MODE_PRIVATE)
+            return org.json.JSONObject()
+                .put("on", p.getBoolean("lembreteComidaPetOn", true))
+                .put("intervalo", p.getInt("lembreteComidaPetIntervalo", 120))
+                .toString()
+        }
+        @JavascriptInterface fun setLembretesComidaPet(on: Boolean, intervaloMin: Int) {
+            getSharedPreferences("aa", MODE_PRIVATE).edit()
+                .putBoolean("lembreteComidaPetOn", on).putInt("lembreteComidaPetIntervalo", intervaloMin).apply()
+            runOnUiThread { ReminderReceiver.agendarComidaPet(this@MainActivity) }
+        }
         @JavascriptInterface fun setPetAtivo(ativo: Boolean) {
             getSharedPreferences("aa", MODE_PRIVATE).edit().putBoolean("petAtivo", ativo).apply()
             runOnUiThread {
-                if (ativo) ReminderReceiver.agendarBrincar(this@MainActivity)
-                else ReminderReceiver.cancelarBrincar(this@MainActivity)
+                if (ativo) { ReminderReceiver.agendarBrincar(this@MainActivity); ReminderReceiver.agendarComidaPet(this@MainActivity) }
+                else { ReminderReceiver.cancelarBrincar(this@MainActivity); ReminderReceiver.cancelarComidaPet(this@MainActivity) }
             }
         }
     }

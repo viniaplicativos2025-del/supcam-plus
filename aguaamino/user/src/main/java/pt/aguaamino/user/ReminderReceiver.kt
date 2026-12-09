@@ -22,17 +22,23 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_REFEICAO = "pt.aguaamino.user.LEMBRETE_REFEICAO"
         const val REQ_REFEICAO_BASE = 200
         const val MAX_REFEICOES = 6
+        const val ACTION_COMIDA_PET = "pt.aguaamino.user.LEMBRETE_COMIDA_PET"
+        const val REQ_COMIDA_PET = 103
         val FRASES = listOf(
-            "Já bebeste água hoje? 💧", "Água fresquinha! 🥤", "Os teus rins agradecem! 🫘",
-            "Hidrata-te, campeão! 🏆", "Um copinho agora? 😉", "O teu bichinho tem sede! 🥺"
+            "⏰ Atrasado(a) para beber água! 💧", "Já bebeste água hoje? 💧", "Água fresquinha! 🥤",
+            "Os teus rins agradecem! 🫘", "Hidrata-te, campeão! 🏆", "Um copinho agora? 😉"
         )
         val FRASES_BRINCAR = listOf(
-            "O teu bichinho quer brincar! 🐾", "Hora de umas festinhas! 🤗", "Ele(a) tem saudades tuas! 🥰",
-            "Um miminho ao teu pet? 💕", "Brinca um bocadinho com ele(a)! 🎾"
+            "⏰ Já devias ter brincado com ele(a)! 🐾", "O teu bichinho quer brincar! 🐾", "Hora de umas festinhas! 🤗",
+            "Ele(a) tem saudades tuas! 🥰", "Um miminho ao teu pet? 💕"
         )
         val FRASES_REFEICAO = listOf(
-            "Hora da refeição! 🍽️", "Já comeste? Regista aqui! 🥗", "O teu bichinho também tem fome! 🍖",
+            "⏰ Atrasado(a) para a refeição! 🍽️", "Hora da refeição! 🍽️", "Já comeste? Regista aqui! 🥗",
             "Mantém a rotina alimentar! 🍲", "Hora de uma pausa para comer! 🍴"
+        )
+        val FRASES_COMIDA_PET = listOf(
+            "⏰ O teu bichinho está com fome atrasada! 🍖", "Já deste de comer ao teu pet hoje? 🍖",
+            "Ele(a) está com fome, não te esqueças! 🐾", "Hora de alimentar o teu bichinho! 🥣"
         )
 
         fun agendar(ctx: Context) {
@@ -75,6 +81,26 @@ class ReminderReceiver : BroadcastReceiver() {
             am.cancel(pendingIntentBrincar(ctx))
         }
 
+        fun agendarComidaPet(ctx: Context) {
+            val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
+            val inicio = prefs.getInt("lembreteInicio", 8)
+            val fim = prefs.getInt("lembreteFim", 22)
+            val intervaloMin = prefs.getInt("lembreteComidaPetIntervalo", 120)
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pi = pendingIntentComidaPet(ctx)
+            am.cancel(pi)
+            prefs.edit().putInt("lembreteJanelaIni", inicio).putInt("lembreteJanelaFim", fim).apply()
+            if (!prefs.getBoolean("lembreteComidaPetOn", true) || !prefs.getBoolean("petAtivo", true)) return
+            val intervaloMs = intervaloMin * 60_000L
+            val primeiro = SystemClock.elapsedRealtime() + intervaloMs
+            am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, primeiro, intervaloMs, pi)
+        }
+
+        fun cancelarComidaPet(ctx: Context) {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(pendingIntentComidaPet(ctx))
+        }
+
         fun agendarRefeicoes(ctx: Context) {
             val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
             val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -113,21 +139,43 @@ class ReminderReceiver : BroadcastReceiver() {
             return PendingIntent.getBroadcast(ctx, REQ_BRINCAR, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private fun criarCanal(nm: NotificationManager, id: String, nome: String) {
+        private fun pendingIntentComidaPet(ctx: Context): PendingIntent {
+            val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_COMIDA_PET)
+            return PendingIntent.getBroadcast(ctx, REQ_COMIDA_PET, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+
+        /**
+         * Cada canal usa um som do sistema diferente (notificação / despertador / toque),
+         * para que os 4 tipos (água, refeição, brincar, alimentação do pet) soem distintos
+         * e sejam audíveis. O volume e o som concreto de cada canal podem depois ser
+         * ajustados pelo próprio utilizador em Definições do telemóvel > Apps > ÁguaAmino >
+         * Notificações > <canal> — o Android não permite à app definir um volume por
+         * canal, só o som; o volume segue o volume de notificações do telemóvel.
+         */
+        /** Segundo som de notificação disponível no telemóvel (diferente do som por omissão), para o 4º canal. */
+        private fun somAlternativoNotificacao(ctx: Context): android.net.Uri {
+            return try {
+                val rm = RingtoneManager(ctx)
+                rm.setType(RingtoneManager.TYPE_NOTIFICATION)
+                val cursor = rm.cursor
+                if (cursor.count > 1) { cursor.moveToPosition(1); rm.getRingtoneUri(1) }
+                else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            } catch (e: Exception) { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) }
+        }
+
+        private fun criarCanal(ctx: Context, nm: NotificationManager, id: String, nome: String, som: android.net.Uri) {
+            if (nm.getNotificationChannel(id) != null) return
             val canal = NotificationChannel(id, nome, NotificationManager.IMPORTANCE_HIGH)
             canal.enableVibration(true)
             canal.vibrationPattern = longArrayOf(0, 250, 150, 250)
-            canal.setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
-            )
+            canal.setSound(som, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
             nm.createNotificationChannel(canal)
         }
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            agendar(ctx); agendarBrincar(ctx); agendarRefeicoes(ctx)
+            agendar(ctx); agendarBrincar(ctx); agendarRefeicoes(ctx); agendarComidaPet(ctx)
             val semPermissaoPassos = android.os.Build.VERSION.SDK_INT >= 29 &&
                 ctx.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) != android.content.pm.PackageManager.PERMISSION_GRANTED
             if (!semPermissaoPassos) {
@@ -137,6 +185,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val prefs = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
         val refeicao = intent.action == ACTION_REFEICAO
+        val comidaPet = intent.action == ACTION_COMIDA_PET
         if (!refeicao) {
             val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
             val ini = prefs.getInt("lembreteJanelaIni", 8)
@@ -151,16 +200,26 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val brincar = intent.action == ACTION_BRINCAR
-        if (brincar && !prefs.getBoolean("petAtivo", true)) return
+        if ((brincar || comidaPet) && !prefs.getBoolean("petAtivo", true)) return
         if (refeicao && !prefs.getBoolean("lembreteRefOn", true)) return
-        val canalId = if (brincar) "lembretes_brincar" else if (refeicao) "lembretes_refeicao" else "lembretes"
-        criarCanal(nm, canalId, if (brincar) "Lembretes de brincar com o pet" else if (refeicao) "Lembretes de refeição" else "Lembretes de água")
-        val frases = if (brincar) FRASES_BRINCAR else if (refeicao) FRASES_REFEICAO else FRASES
+        if (comidaPet && !prefs.getBoolean("lembreteComidaPetOn", true)) return
+        val canalId = if (brincar) "lembretes_brincar" else if (refeicao) "lembretes_refeicao" else if (comidaPet) "lembretes_comida_pet" else "lembretes"
+        val som = when {
+            brincar -> RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            refeicao -> RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            comidaPet -> somAlternativoNotificacao(ctx)
+            else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        }
+        val nomeCanal = if (brincar) "Lembretes de brincar com o pet" else if (refeicao) "Lembretes de refeição" else if (comidaPet) "Lembretes de alimentação do pet" else "Lembretes de água"
+        criarCanal(ctx, nm, canalId, nomeCanal, som)
+        val frases = if (brincar) FRASES_BRINCAR else if (refeicao) FRASES_REFEICAO else if (comidaPet) FRASES_COMIDA_PET else FRASES
         val texto = frases[Random.nextInt(frases.size)]
         val n = Notification.Builder(ctx, canalId)
             .setContentTitle("ÁguaAmino").setContentText(texto)
             .setSmallIcon(R.drawable.ic_launcher).setContentIntent(abrir)
             .setAutoCancel(true).build()
-        nm.notify(if (brincar) 43 else if (refeicao) 44 else 42, n)
+        nm.notify(if (brincar) 43 else if (refeicao) 44 else if (comidaPet) 45 else 42, n)
     }
 }

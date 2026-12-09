@@ -364,6 +364,15 @@ button.destaque-pet:active{transform:translateY(3px);box-shadow:0 2px 0 #c14f2e,
       <option value="120">A cada 2 horas</option>
       <option value="180">A cada 3 horas</option>
     </select>
+    <label><input type="checkbox" id="cfgLembreteComidaPetOn" style="width:auto;display:inline-block;vertical-align:middle"> Lembretes para alimentar o pet</label>
+    <select id="cfgIntervaloComidaPet">
+      <option value="60">A cada 1 hora</option>
+      <option value="90">A cada 1h30</option>
+      <option value="120">A cada 2 horas</option>
+      <option value="180">A cada 3 horas</option>
+      <option value="240">A cada 4 horas</option>
+    </select>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">Cada tipo de lembrete toca um som diferente do telemóvel. Para mudar o som ou o volume de cada um, vai a Definições do telemóvel → Apps → ÁguaAmino → Notificações.</div>
   </div>
   <div class="cfg-card" style="margin-top:10px">
     <label style="margin-top:0">Aparência</label>
@@ -1154,6 +1163,11 @@ function abrirCfg(){
       const lr = JSON.parse(Android.getLembretesRef());
       document.getElementById("cfgLembreteRefOn").checked = lr.on;
     }catch(e){}
+    try{
+      const lc = JSON.parse(Android.getLembretesComidaPet());
+      document.getElementById("cfgLembreteComidaPetOn").checked = lc.on;
+      document.getElementById("cfgIntervaloComidaPet").value = lc.intervalo;
+    }catch(e){}
   }
   document.getElementById("ecraApp").classList.remove("ativa");
   document.getElementById("ecraCfg").classList.add("ativa");
@@ -1181,6 +1195,9 @@ function guardarCfg(){
     Android.setLembretesPet(onPet, ivPet);
     const onRef = document.getElementById("cfgLembreteRefOn").checked;
     Android.setLembretesRef(onRef, cfg.refeicoesHoras.join(","));
+    const onComidaPet = document.getElementById("cfgLembreteComidaPetOn").checked;
+    const ivComidaPet = +document.getElementById("cfgIntervaloComidaPet").value;
+    Android.setLembretesComidaPet(onComidaPet, ivComidaPet);
   }
   atualizarUI(); corpoRender(); aplicarPetAtivo(); fecharCfg();
   falar("Definições guardadas: meta " + cfg.meta + " ml, copo de " + cfg.ml + " ml. 💧");
