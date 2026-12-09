@@ -777,7 +777,14 @@ function ambientePorHora(hr){
   return AMBIENTES.find(a=>a.id==="cidade");
 }
 function ambienteAtual(){ return ambientePorHora(new Date().getHours()); }
-function aplicarFundoAmbiente(){ document.body.style.background = ambienteAtual().bg; }
+let _ultimoAmbienteId = null;
+function aplicarFundoAmbiente(){
+  const amb = ambienteAtual();
+  if(amb.id === _ultimoAmbienteId) return;
+  _ultimoAmbienteId = amb.id;
+  document.body.style.background = amb.bg;
+}
+let _ultimoCoposKey = null;
 function atualizarUI(){
   document.getElementById("numHoje").textContent = coposHoje();
   document.getElementById("mlHoje").textContent = mlHoje();
@@ -796,9 +803,13 @@ function atualizarUI(){
   const hidroMetaL = document.getElementById("hidroMetaL"); if(hidroMetaL) hidroMetaL.textContent = (metaMl/1000).toFixed(1).replace(".",",");
   const hidroPct = document.getElementById("hidroPct"); if(hidroPct) hidroPct.textContent = "(" + pct + "%)";
   const hidroFill = document.getElementById("hidroFill"); if(hidroFill) hidroFill.style.width = pct + "%";
-  let h = ""; const n = Math.max(copoMeta(), coposHoje());
-  for(let i=0;i<n;i++) h += `<span class="copo${i<coposHoje()?" cheio":""}">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
-  document.getElementById("copos").innerHTML = h;
+  const n = Math.max(copoMeta(), coposHoje()), coposKey = n + "/" + coposHoje();
+  if(coposKey !== _ultimoCoposKey){
+    _ultimoCoposKey = coposKey;
+    let h = "";
+    for(let i=0;i<n;i++) h += `<span class="copo${i<coposHoje()?" cheio":""}">${i<coposHoje()?"🥛✨":"🥛"}</span>`;
+    document.getElementById("copos").innerHTML = h;
+  }
   const coposLabel = document.getElementById("coposLabel");
   if(coposLabel) coposLabel.textContent = coposHoje() + "/" + copoMeta();
   atualizarBrincadeiras();
