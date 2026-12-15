@@ -103,10 +103,12 @@ class UsbConsole(private val act: android.app.Activity) : LinearLayout(act) {
         super.onDetachedFromWindow()
     }
 
-    private fun say(s: String) = post { status.text = s }
+    private fun say(s: String) {
+        post { status.text = s }
+    }
 
-    private fun append(s: String) = post {
-        log.append(if (log.text.isEmpty()) s else "\n$s")
+    private fun append(s: String) {
+        post { log.append(if (log.text.isEmpty()) s else "\n$s") }
     }
 
     private fun refresh() {
