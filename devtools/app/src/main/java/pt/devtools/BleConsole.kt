@@ -1,4 +1,4 @@
-package pt.supcamplus
+package pt.devtools
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice

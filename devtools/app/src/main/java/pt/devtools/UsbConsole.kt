@@ -1,4 +1,4 @@
-package pt.supcamplus
+package pt.devtools
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver

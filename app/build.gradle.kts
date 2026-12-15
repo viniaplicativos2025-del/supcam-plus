@@ -37,5 +37,4 @@ dependencies {
     implementation("androidx.media3:media3-transformer:$media3")
     implementation("androidx.media3:media3-effect:$media3")
     implementation("androidx.media3:media3-common:$media3")
-    implementation("com.github.mik3y:usb-serial-for-android:3.7.0") // aba Dispositivos: USB série/bruto
 }

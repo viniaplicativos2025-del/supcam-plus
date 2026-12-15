@@ -1,4 +1,4 @@
-package pt.supcamplus
+package pt.devtools
 
 import android.widget.FrameLayout
 import android.widget.LinearLayout

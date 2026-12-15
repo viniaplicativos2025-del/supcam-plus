@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['aguaamino/**', '.github/workflows/aguaamino.yml']
+    paths-ignore: ['aguaamino/**', '.github/workflows/aguaamino.yml', 'devtools/**', '.github/workflows/devtools.yml']
   workflow_dispatch:
 
 permissions:

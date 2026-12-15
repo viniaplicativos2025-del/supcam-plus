@@ -1,0 +1,40 @@
+name: Build DevTools
+
+on:
+  push:
+    branches: [main]
+    paths: ['devtools/**', '.github/workflows/devtools.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: devtools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee build.log || {
+            grep -E "^e: |error:|What went wrong" -A2 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk Devtools.apk
+          gh release delete devtools --yes --cleanup-tag || true
+          gh release create devtools Devtools.apk --title "Dispositivos (ultima build)" --notes "APK debug da ultima build, independente do SupCam Plus" --target "$GITHUB_SHA"
