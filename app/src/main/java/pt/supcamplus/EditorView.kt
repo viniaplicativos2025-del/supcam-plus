@@ -80,6 +80,7 @@ class EditorView(
     private var syncMs = 0L
     private var showSpd = true
     private var showTilt = true
+    private var showGps = true
     private var outW = 0
     private var outH = 0
     private val lblSync = Ui.text(act, "Ajuste de sincronização: 0,0 s", 12f, Ui.MUTED)
@@ -93,6 +94,7 @@ class EditorView(
     private var exporting = false
 
     private fun dp(v: Int) = Ui.dp(act, v)
+    private fun dateName(): String = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
 
     init {
         setBackgroundColor(Ui.BG)
@@ -186,6 +188,7 @@ class EditorView(
         val sw = LinearLayout(act)
         sw.addView(toggle("Velocidade", { showSpd }, { showSpd = it }))
         sw.addView(toggle("Inclinação", { showTilt }, { showTilt = it }), Ui.lp(act, -2, -2, l = 6))
+        sw.addView(toggle("Coordenadas GPS", { showGps }, { showGps = it }), Ui.lp(act, -2, -2, l = 6))
         card("Dados GPS e inclinação (no vídeo exportado)", trackBox, lblSync, sync, sw)
 
         card("Velocidade", Ui.group(act, speeds.map { "${it}×" }, speedIdx) { speedIdx = it; player?.setPlaybackSpeed(speeds[it]) })
@@ -392,7 +395,7 @@ class EditorView(
         }
         video.addAll(colorEffects())
         val td = track
-        if (td != null && !td.isEmpty() && (showSpd || showTilt) && outW > 0 && outH > 0) {
+        if (td != null && !td.isEmpty() && (showSpd || showTilt || showGps) && outW > 0 && outH > 0) {
             val swap = rot == 90 || rot == 270
             val fw = if (swap) outH else outW
             val fh = if (swap) outW else outH
@@ -401,6 +404,7 @@ class EditorView(
             val base = (if (td.recStarts.isNotEmpty()) td.recStarts[recIdx.coerceIn(0, td.recStarts.size - 1)] else td.t[0]) + syncMs + startMs()
             val spd = showSpd
             val tilt = showTilt
+            val gps = showGps
             var slot = -1L
             var cache: android.graphics.Bitmap? = null
             val ov = object : BitmapOverlay() {
@@ -408,7 +412,7 @@ class EditorView(
                     val sl = presentationTimeUs / 100000L
                     val c = cache
                     if (c != null && sl == slot) return c
-                    val b = Hud.draw(td, base + presentationTimeUs / 1000, bw, bh, spd, tilt)
+                    val b = Hud.draw(td, base + presentationTimeUs / 1000, bw, bh, spd, tilt, gps)
                     slot = sl
                     cache = b
                     return b
@@ -434,7 +438,7 @@ class EditorView(
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     exporting = false
-                    val name = "SupCamPlus_${System.currentTimeMillis()}.mp4"
+                    val name = "SupCamPlus_${dateName()}.mp4"
                     val ok = saveToGallery(out, name)
                     out.delete()
                     info.text = if (ok) "Exportado para Filmes/SupCamPlus/$name" else "Exportado, mas falhou ao guardar na galeria."
@@ -514,7 +518,7 @@ class EditorView(
             m.postRotate(-rotDeg().toFloat())
             bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
             val cv = ContentValues()
-            val name = "SupCamPlus_${System.currentTimeMillis()}.jpg"
+            val name = "SupCamPlus_${dateName()}.jpg"
             cv.put(MediaStore.Images.Media.DISPLAY_NAME, name)
             cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SupCamPlus")

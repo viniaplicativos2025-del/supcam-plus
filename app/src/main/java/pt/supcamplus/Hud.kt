@@ -20,7 +20,7 @@ object Hud {
         return p
     }
 
-    fun draw(d: TrackData, absMs: Long, w: Int, h: Int, showSpeed: Boolean, showTilt: Boolean): Bitmap {
+    fun draw(d: TrackData, absMs: Long, w: Int, h: Int, showSpeed: Boolean, showTilt: Boolean, showGps: Boolean = false): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
         val u = w / 1280f
@@ -32,6 +32,15 @@ object Hud {
         val bg = paint(0x99000000.toInt())
         val white = paint(Color.WHITE)
         val accent = paint(0xFFFF5A36.toInt())
+
+        if (showGps && (d.lat[i] != 0.0 || d.lon[i] != 0.0)) {
+            val txt = "%.5f, %.5f".format(d.lat[i], d.lon[i])
+            white.textSize = 26f * u
+            val tw = white.measureText(txt)
+            val r = RectF(w / 2f - tw / 2f - 14f * u, m, w / 2f + tw / 2f + 14f * u, m + 44f * u)
+            cv.drawRoundRect(r, 10f * u, 10f * u, bg)
+            cv.drawText(txt, r.left + 14f * u, r.top + 31f * u, white)
+        }
 
         if (showSpeed) {
             val r = RectF(m, h - m - panelH, m + panelW, h - m)

@@ -5,6 +5,8 @@ import java.io.File
 // Registo carregado de um CSV gerado pelo TrackService.
 class TrackData(f: File) {
     val t = ArrayList<Long>()
+    val lat = ArrayList<Double>()
+    val lon = ArrayList<Double>()
     val speed = ArrayList<Float>()
     val pitch = ArrayList<Float>()
     val roll = ArrayList<Float>()
@@ -19,6 +21,8 @@ class TrackData(f: File) {
                     if (c[6] == "REC_START") recStarts.add(ms)
                 } else {
                     t.add(ms)
+                    lat.add(c[1].toDoubleOrNull() ?: 0.0)
+                    lon.add(c[2].toDoubleOrNull() ?: 0.0)
                     speed.add(c[3].toFloatOrNull() ?: 0f)
                     pitch.add(c[4].toFloatOrNull() ?: 0f)
                     roll.add(c[5].toFloatOrNull() ?: 0f)

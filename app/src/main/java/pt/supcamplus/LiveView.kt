@@ -46,6 +46,8 @@ class LiveView(
     private val videoBox = FrameLayout(act)
     private val statusChip = Ui.text(act, "", 12f, Color.WHITE)
     private val latChip = Ui.text(act, "", 11f, Color.WHITE)
+    private val recChip = Ui.text(act, "● REC", 13f, Color.WHITE)
+    private val quick = LinearLayout(act)
     private val trkInfo = Ui.text(act, "", 12f, Ui.MUTED)
     private lateinit var trkBtn: TextView
 
@@ -114,12 +116,18 @@ class LiveView(
         val lpc = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START)
         lpc.setMargins(dp(8), 0, 0, dp(8))
         videoBox.addView(latChip, lpc)
-        val quick = LinearLayout(act)
         quick.addView(Ui.chip(act, "Rodar 180°", false) { rot = if (rot == 0f) 180f else 0f; applyFlip() })
         quick.addView(Ui.chip(act, "Espelhar", false) { mirror = !mirror; applyFlip() }, Ui.lp(act, -2, -2, l = 6))
         val qp = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END)
         qp.setMargins(0, 0, dp(8), dp(8))
         videoBox.addView(quick, qp)
+        recChip.setPadding(dp(10), dp(4), dp(10), dp(4))
+        recChip.setTextColor(0xFFFF4136.toInt())
+        recChip.background = Ui.bg(0x99000000.toInt(), 12, act)
+        recChip.visibility = View.GONE
+        val rp = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START)
+        rp.setMargins(dp(8), dp(8), 0, 0)
+        videoBox.addView(recChip, rp)
 
         // painel
         panel.orientation = LinearLayout.VERTICAL
@@ -205,6 +213,12 @@ class LiveView(
         g.setStroke(dp(4), Color.WHITE)
         shutter.background = g
         shutter.text = if (recording) "■" else ""
+        // Tela limpa: a gravar e ligado à câmara, esconde sobreposições e mostra só o vídeo + indicador de REC.
+        val clean = recording && alive
+        statusChip.visibility = if (clean) View.GONE else View.VISIBLE
+        latChip.visibility = if (clean) View.GONE else View.VISIBLE
+        quick.visibility = if (clean) View.GONE else View.VISIBLE
+        recChip.visibility = if (clean) View.VISIBLE else View.GONE
     }
 
     private val trkTick = object : Runnable {
